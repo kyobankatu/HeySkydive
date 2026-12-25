@@ -1,7 +1,14 @@
 $ErrorActionPreference = "Stop"
+python tools/fetch_english.py
+if ($LASTEXITCODE) { throw "English model preparation failed" }
 python -c "from heyskydive.app import icon; icon().save('assets/mic.ico')"
 if ($LASTEXITCODE) { throw "Icon build failed" }
-python -m PyInstaller --log-level ERROR --noconfirm --clean --windowed --onefile --name HeySkydive --icon assets/mic.ico --exclude-module numpy --exclude-module heyskydive.neural --paths src src/heyskydive/__main__.py
+python -m PyInstaller --log-level ERROR --noconfirm --clean --windowed --onefile --name HeySkydive --icon assets/mic.ico `
+    --hidden-import vosk --collect-binaries vosk `
+    --hidden-import sounddevice --hidden-import _sounddevice_data --collect-binaries _sounddevice_data `
+    --hidden-import _cffi_backend `
+    --add-data "local/vosk-model-small-en-us-0.15:vosk-model-small-en-us-0.15" `
+    --exclude-module numpy --exclude-module heyskydive.neural --paths src src/heyskydive/__main__.py
 if ($LASTEXITCODE) { throw "Build failed" }
 python tools/notices.py
 if ($LASTEXITCODE) { throw "License collection failed" }
