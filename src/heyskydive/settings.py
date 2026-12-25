@@ -7,6 +7,7 @@ from tkinter import messagebox, ttk
 from PIL import ImageTk
 
 from .config import Config
+from .i18n import LANGUAGES, t
 
 NAVY = "#10223e"
 TEAL = "#006d64"
@@ -93,11 +94,11 @@ class Settings(tk.Frame):
                 row=row, columnspan=2, sticky="ew", pady=10
             )
 
-        label(0, "呼びかけたら")
+        label(0, t("on_wake"))
         choice(
             body,
             self.voice,
-            [(True, "音声で話す"), (False, "文字を入力")],
+            [(True, t("voice")), (False, t("text"))],
             self.render_mode,
         ).grid(row=0, column=1, sticky="ew")
         self.notice = tk.Label(
@@ -106,14 +107,13 @@ class Settings(tk.Frame):
             fg="#15584e",
             font=FONT,
             justify="left",
-            text="音声接続中は、Skydive に画面とマイク音声が共有されます。",
+            text=t("sharing"),
+            wraplength=390,
             padx=10,
             pady=8,
         )
         self.notice.grid(row=1, columnspan=2, sticky="ew", pady=(4, 0))
-        self.key_label = tk.Label(
-            body, text="ショートカット", font=BOLD, bg=PAPER, fg=INK
-        )
+        self.key_label = tk.Label(body, text=t("shortcut"), font=BOLD, bg=PAPER, fg=INK)
         self.key_label.grid(row=1, column=0, sticky="w", pady=(4, 0))
         self.shortcut = ttk.Entry(body, textvariable=self.hotkey, font=("Segoe UI", 11))
         self.shortcut.grid(row=1, column=1, sticky="ew", ipady=3, pady=(4, 0))
@@ -121,7 +121,7 @@ class Settings(tk.Frame):
         self.render_mode()
         divider(2)
         if not getattr(sys, "frozen", False):
-            label(3, "認識エンジン")
+            label(3, t("engine"))
             engines = ttk.Combobox(
                 body,
                 values=["SAPI", "openWakeWord"],
@@ -131,15 +131,16 @@ class Settings(tk.Frame):
             )
             engines.grid(row=3, column=1, sticky="ew", ipady=3)
             engines.bind("<<ComboboxSelected>>", self.refresh)
-        label(4, "マイク")
+        label(4, t("microphone"))
         self.mic = ttk.Combobox(body, state="readonly", font=FONT, width=31)
         self.mic.grid(row=4, column=1, sticky="ew", ipady=3)
         self.refresh()
-        label(5, "認識感度")
-        choice(body, self.sensitivity, list(enumerate(("低", "標準", "高")))).grid(
+        label(5, t("sensitivity"))
+        levels = (t("low"), t("normal"), t("high"))
+        choice(body, self.sensitivity, list(enumerate(levels))).grid(
             row=5, column=1, sticky="ew"
         )
-        label(6, "次の検知まで")
+        label(6, t("cooldown"))
         interval = tk.Frame(body, bg=PAPER)
         interval.grid(row=6, column=1, sticky="w")
         ttk.Spinbox(
@@ -151,14 +152,14 @@ class Settings(tk.Frame):
             textvariable=self.delay,
             justify="center",
         ).pack(side="left", ipady=2)
-        tk.Label(interval, text="秒", bg=PAPER, fg=MUTED, font=FONT).pack(
+        tk.Label(interval, text=t("seconds"), bg=PAPER, fg=MUTED, font=FONT).pack(
             side="left", padx=6
         )
         divider(7)
         for row, (text, var) in enumerate(
             (
-                ("呼びかけに反応したら確認音を鳴らす", self.sound),
-                ("Windows ログイン時に自動起動する", self.login),
+                (t("sound"), self.sound),
+                (t("startup"), self.login),
             ),
             8,
         ):
@@ -175,10 +176,19 @@ class Settings(tk.Frame):
                 padx=5,
             ).grid(row=row, columnspan=2, sticky="w", pady=2)
 
+        divider(10)
+        label(11, t("language"))
+        names = {"en": "English", "ja": "日本語"}
+        self.language = ttk.Combobox(
+            body, state="readonly", font=FONT, values=[names[key] for key in LANGUAGES]
+        )
+        self.language.current(LANGUAGES.index(cfg.language))
+        self.language.grid(row=11, column=1, sticky="ew", ipady=3)
+
         footer = tk.Frame(self, bg=SOFT, padx=24, pady=14)
         footer.pack(fill="x")
-        button(footer, "保存", self.save, TEAL, PAPER).pack(side="right")
-        button(footer, "キャンセル", root.withdraw).pack(side="right", padx=6)
+        button(footer, t("save"), self.save, TEAL, PAPER).pack(side="right")
+        button(footer, t("cancel"), root.withdraw).pack(side="right", padx=6)
         root.bind("<Escape>", lambda _: root.withdraw())
 
     def header(self, image):
@@ -211,10 +221,15 @@ class Settings(tk.Frame):
 
     def update_status(self):
         app = self.app
-        self.pause.configure(text="再開" if app.paused else "一時停止")
+        self.pause.configure(text=t("resume" if app.paused else "pause"))
         status = app.status.get()
-        normal = status in ("待機中", "一時停止中", "接続中…")
-        caption = status if normal else ("待機中" if app.active else "再接続中")
+        normal = not app.status_error
+        if normal:
+            caption = status
+        elif app.paused:
+            caption = t("paused")
+        else:
+            caption = t("listening" if app.active else "reconnecting")
         self.state_label.configure(
             text="●  " + caption, fg=MINT if app.active else "#d3dfec"
         )
@@ -238,17 +253,15 @@ class Settings(tk.Frame):
         cfg = self.app.config
         try:
             devices = self.backend(self.engine.get()).devices()
-        except Exception as error:
-            messagebox.showerror(
-                "マイクを取得できません", str(error), parent=self.master
-            )
+        except Exception:
+            messagebox.showerror(t("mic_error"), t("mic_help"), parent=self.master)
             devices = {}
         self.ids = ["", *devices]
-        names = ["Windows の既定", *devices.values()]
+        names = [t("default_mic"), *devices.values()]
         current = cfg.microphone if cfg.detector == self.engine.get() else ""
         if current not in self.ids:
             self.ids.append(current)
-            names.append("未接続のマイク")
+            names.append(t("missing_mic"))
         self.mic["values"] = names
         self.mic.current(self.ids.index(current))
 
@@ -258,8 +271,9 @@ class Settings(tk.Frame):
                 not self.delay.get().isdecimal()
                 or not 1 <= int(self.delay.get()) <= 120
             ):
-                raise ValueError("次の検知までの時間は 1〜120 秒で指定してください。")
+                raise ValueError(t("invalid_delay"))
             cfg = Config(
+                language=LANGUAGES[self.language.current()],
                 microphone=self.ids[self.mic.current()],
                 sensitivity=self.sensitivity.get(),
                 cooldown_seconds=int(self.delay.get()),
@@ -271,6 +285,10 @@ class Settings(tk.Frame):
                 if self.voice.get()
                 else self.hotkey.get().strip(),
             )
+        except ValueError as error:
+            messagebox.showerror(t("save_error"), str(error), parent=self.master)
+            return
+        try:
             self.app.save(cfg)
-        except Exception as error:
-            messagebox.showerror("設定を保存できません", str(error), parent=self.master)
+        except Exception:
+            messagebox.showerror(t("save_error"), t("save_help"), parent=self.master)

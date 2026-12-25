@@ -1,8 +1,10 @@
 import json
 import os
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
+
+from .i18n import LANGUAGES, system_language, t
 
 ROOT = Path(os.environ.get("APPDATA", Path.home())) / "HeySkydive"
 CONFIG = ROOT / "config.json"
@@ -20,7 +22,7 @@ def keys(hotkey):
         or parts[-1] in {"ctrl", "alt", "shift"}
         or parts[-1] not in KEYS
     ):
-        raise ValueError("例 Ctrl+Shift+Space / Alt+F8")
+        raise ValueError(t("invalid_shortcut"))
     return [KEYS[p] for p in parts]
 
 
@@ -34,6 +36,7 @@ class Config:
     start_with_windows: bool = False
     detector: str = "SAPI"
     voice_mode: bool = False
+    language: str = field(default_factory=system_language)
 
     def __post_init__(self):
         if (
@@ -46,14 +49,23 @@ class Config:
             or type(self.voice_mode) is not bool
             or not isinstance(self.microphone, str)
             or not isinstance(self.hotkey, str)
+            or self.language not in LANGUAGES
             or self.detector not in ("SAPI", "openWakeWord")
         ):
-            raise ValueError("設定値が範囲外です")
+            raise ValueError(t("invalid_config"))
         keys(self.hotkey)
 
     @classmethod
     def load(cls, path=CONFIG):
-        return cls(**json.loads(path.read_text("utf-8"))) if path.exists() else cls()
+        data = json.loads(path.read_text("utf-8")) if path.exists() else {}
+        if not isinstance(data, dict):
+            raise ValueError(t("invalid_config"))
+        if data.get("language", "system") == "system":
+            data.pop("language", None)
+            initial = cls(**data)
+            initial.save(path)
+            return initial
+        return cls(**data)
 
     def save(self, path=CONFIG):
         path.parent.mkdir(parents=True, exist_ok=True)
