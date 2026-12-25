@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw, ImageTk
 
 from . import speech, voice, windows
 from .config import Config, Gate
+from .i18n import set_language, t
 from .settings import Settings
 
 
@@ -45,8 +46,8 @@ def worker(settings, stop, post):
                     stop,
                     lambda: post("ready"),
                 )
-            except Exception as error:
-                post("error", str(error))
+            except Exception:
+                post("error")
                 stop.wait(5)
     finally:
         pythoncom.CoUninitialize()
@@ -64,33 +65,37 @@ class App:
         self.gate = Gate()
         self.stop = threading.Event()
         self.thread = None
-        self.status = tk.StringVar(value="一時停止中")
+        self.status = tk.StringVar()
+        self.status_error = False
         self.panel = None
         self.paused = paused
         self.active = False
         try:
             self.config = Config.load()
+            set_language(self.config.language)
             if getattr(sys, "frozen", False) and self.config.detector != "SAPI":
-                raise ValueError("openWakeWord はソース版専用です")
-        except (ValueError, TypeError, OSError) as error:
+                raise ValueError("Unsupported engine")
+        except (ValueError, TypeError, OSError):
             self.config = Config()
             self.paused = True
-            messagebox.showwarning(
-                "設定を読み込めません", f"{error}\n設定を確認して保存してください。"
-            )
+            messagebox.showwarning(t("config_error"), t("config_recover"))
         item = pystray.MenuItem
         self.tray = pystray.Icon(
             "HeySkydive",
             icon(False),
             "HeySkydive",
             pystray.Menu(
-                item("設定を開く", lambda: self.post("settings"), default=True),
                 item(
-                    lambda _: "再開" if self.paused else "一時停止",
+                    lambda _: t("open_settings"),
+                    lambda: self.post("settings"),
+                    default=True,
+                ),
+                item(
+                    lambda _: t("resume" if self.paused else "pause"),
                     lambda: self.post("toggle"),
                 ),
                 pystray.Menu.SEPARATOR,
-                item("終了", lambda: self.post("quit")),
+                item(lambda _: t("quit"), lambda: self.post("quit")),
             ),
         )
         self.tray.run_detached()
@@ -119,11 +124,16 @@ class App:
         except OSError:
             windows.startup(self.config.start_with_windows)
             raise
+        changed = new.language != self.config.language
         self.config = new
+        set_language(new.language)
         self.restart()
         self.root.withdraw()
+        if changed:
+            self.settings()
 
-    def display(self, text, active=False):
+    def display(self, text, active=False, *, error=False):
+        self.status_error = error
         self.active = active
         self.status.set(text)
         if self.panel:
@@ -134,7 +144,7 @@ class App:
 
     def restart(self):
         self.stop.set()
-        self.display("一時停止中" if self.paused else "接続中…")
+        self.display(t("paused" if self.paused else "connecting"))
 
     def poll(self):
         if windows.settings_requested():
@@ -156,26 +166,23 @@ class App:
             if kind == "settings":
                 self.settings()
             if kind == "error":
-                self.display("再試行中 • " + data)
+                self.display(t("audio_retry"), error=True)
             if kind == "ready":
-                self.display("待機中", True)
+                self.display(t("listening"), True)
             if kind == "wake" and self.active and self.gate.accept(self.config, data):
                 try:
                     if self.config.voice_mode:
                         voice.activate()
                     elif not windows.shortcut(self.config.hotkey):
                         continue
-                    self.display("待機中", True)
+                    self.display(t("listening"), True)
                     if self.config.notification_sound:
                         winsound.PlaySound(
                             "SystemAsterisk", winsound.SND_ALIAS | winsound.SND_ASYNC
                         )
                 except OSError as error:
-                    self.display(str(error), True)
-                    try:
-                        self.tray.notify(str(error), "HeySkydive")
-                    except NotImplementedError:
-                        pass
+                    self.display(str(error), True, error=True)
+                    self.notify(str(error))
         if not self.paused and (not self.thread or not self.thread.is_alive()):
             self.stop = token = threading.Event()
 
@@ -187,3 +194,9 @@ class App:
             )
             self.thread.start()
         self.root.after(60, self.poll)
+
+    def notify(self, text):
+        try:
+            self.tray.notify(text, "HeySkydive")
+        except NotImplementedError:
+            pass

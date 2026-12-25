@@ -8,6 +8,7 @@ import win32con
 import win32gui as gui
 import win32process
 
+from .i18n import t
 from .windows import user
 
 
@@ -115,20 +116,18 @@ def find_mic():
 def click(target):
     hwnd, x, y = target
     if any(user.GetAsyncKeyState(k) & 0x8000 for k in (1, 2, 4, 16, 17, 18, 91, 92)):
-        raise OSError("キーまたはマウスボタンが押されています")
+        raise OSError(t("button_held"))
     original = gui.GetCursorPos()
     try:
         if not user.SetCursorPos(x, y):
-            raise OSError(
-                "カーソル移動が拒否されました。前面アプリの権限を確認してください"
-            )
+            raise OSError(t("cursor_denied"))
         time.sleep(0.12)
         if (
             gui.GetCursorPos() != (x, y)
             or find_mic() != target
             or gui.GetCursorPos() != (x, y)
         ):
-            raise OSError("マイクの位置を確認できません")
+            raise OSError(t("mic_moved"))
         win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0)
         try:
             time.sleep(0.08)
@@ -144,7 +143,7 @@ def activate():
     try:
         target = find_mic()
         if not target:
-            raise OSError("Skydive のマイクが見つかりません")
+            raise OSError(t("mic_hidden"))
         click(target)
         changes = 0
         for _ in range(18):
@@ -152,6 +151,6 @@ def activate():
             changes = changes + 1 if find_mic() is None else 0
             if changes >= 3:
                 return
-        raise OSError("Skydive のマイク表示が変わりませんでした")
+        raise OSError(t("mic_unchanged"))
     except pywintypes.error as error:
-        raise OSError("Skydive の表示を確認できません") from error
+        raise OSError(t("window_unavailable")) from error
