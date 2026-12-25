@@ -1,13 +1,7 @@
-import threading
+from synthetic import recognize
 
-from synthetic import synthetic
+from heyskydive.speech import PHRASES
 
-from heyskydive.speech import PHRASES, listen
-
-stop = threading.Event()
-timer = threading.Timer(6, stop.set)
-timer.start()
-try:
-    listen("", print, stop, lambda: print("ready"), synthetic(PHRASES[0]))
-finally:
-    timer.cancel()
+scores = recognize(PHRASES[0])
+print("Recognition scores:", scores)
+raise SystemExit(0 if any(score >= 0 for score in scores) else 1)

@@ -5,6 +5,8 @@ from importlib.metadata import distribution
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from heyskydive.model import MODEL_NAME
+
 base = Path(sys.base_prefix)
 with ZipFile("dist/Notices.zip", "w", ZIP_DEFLATED) as bundle:
     for path in (
@@ -13,9 +15,7 @@ with ZipFile("dist/Notices.zip", "w", ZIP_DEFLATED) as bundle:
         *sorted(Path("licenses").glob("*.txt")),
     ):
         bundle.write(path)
-    bundle.write(
-        "local/vosk-model-small-en-us-0.15/README", "vosk-model-small-en-us-0.15/README"
-    )
+    bundle.write(f"local/{MODEL_NAME}/README", f"{MODEL_NAME}/README")
     bundle.write(base / "LICENSE.txt", "Python/LICENSE.txt")
     for path in (base / "tcl").glob("*/license.terms"):
         bundle.write(path, path.relative_to(base))
