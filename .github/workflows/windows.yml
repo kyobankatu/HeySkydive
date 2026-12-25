@@ -22,7 +22,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows-x64
-          path: dist/HeySkydive.exe
+          path: |
+            dist/HeySkydive.exe
+            dist/Notices.zip
           if-no-files-found: error
   release:
     needs: build
@@ -38,4 +40,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           (Get-FileHash HeySkydive.exe).Hash + '  HeySkydive.exe' | Set-Content SHA256SUMS.txt -Encoding ascii
-          gh release create "$env:GITHUB_REF_NAME" HeySkydive.exe SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --verify-tag --generate-notes
+          gh release create "$env:GITHUB_REF_NAME" HeySkydive.exe Notices.zip SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --verify-tag --generate-notes

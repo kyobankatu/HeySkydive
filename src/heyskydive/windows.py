@@ -78,5 +78,5 @@ def shortcut(hotkey):
         held = min(count, len(events) - count)
         if held:
             send([(k, 2) for k in reversed(chord[:held])])
-        raise OSError("繧ｷ繝ｧ繝ｼ繝医き繝・ヨ繧帝∽ｿ｡縺ｧ縺阪∪縺帙ｓ縺ｧ縺励◆")
+        raise OSError("ショートカットを送信できませんでした")
     return True

@@ -28,3 +28,5 @@ python -m heyskydive --paused
 ```
 
 The executable uses SAPI. [Experimental openWakeWord training](docs/model-training.md) is available from source. See [architecture and checks](docs/architecture.md). Project code is [MIT licensed](LICENSE). Third-party software and models retain their own licenses.
+
+The release includes Notices.zip with license texts and the source of pystray (LGPLv3+). You can edit that library in the virtual environment and rebuild with the steps above.
