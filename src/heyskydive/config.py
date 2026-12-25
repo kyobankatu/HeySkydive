@@ -33,6 +33,7 @@ class Config:
     notification_sound: bool = True
     start_with_windows: bool = False
     detector: str = "SAPI"
+    voice_mode: bool = False
 
     def __post_init__(self):
         if (
@@ -42,6 +43,7 @@ class Config:
             or not 1 <= self.cooldown_seconds <= 120
             or type(self.notification_sound) is not bool
             or type(self.start_with_windows) is not bool
+            or type(self.voice_mode) is not bool
             or not isinstance(self.microphone, str)
             or not isinstance(self.hotkey, str)
             or self.detector not in ("SAPI", "openWakeWord")

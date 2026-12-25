@@ -24,6 +24,8 @@ def main():
         return 0 if scores else 1
     if windows.single_instance():
         app = App("--paused" in sys.argv)
+        if "--settings" in sys.argv:
+            app.root.after(200, app.settings)
         app.root.mainloop()
     return 0
 

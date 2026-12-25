@@ -10,7 +10,7 @@ import pystray
 import pythoncom
 from PIL import Image, ImageDraw, ImageTk
 
-from . import speech, windows
+from . import speech, voice, windows
 from .config import Config, Gate
 
 URL = "https://github.com/kyobankatu/HeySkydive"
@@ -137,15 +137,21 @@ class App:
                 self.display("待機中 • Hey Skydive", True)
             if kind == "wake" and self.active and self.gate.accept(self.config, data):
                 try:
-                    if (
-                        windows.shortcut(self.config.hotkey)
-                        and self.config.notification_sound
-                    ):
+                    if self.config.voice_mode:
+                        voice.activate()
+                        self.display("マイク表示が切り替わりました • 待機中", True)
+                    elif not windows.shortcut(self.config.hotkey):
+                        continue
+                    if self.config.notification_sound:
                         winsound.PlaySound(
                             "SystemAsterisk", winsound.SND_ALIAS | winsound.SND_ASYNC
                         )
                 except OSError as error:
                     self.display(str(error), True)
+                    try:
+                        self.tray.notify(str(error), "HeySkydive")
+                    except NotImplementedError:
+                        pass
         if not self.paused and (not self.thread or not self.thread.is_alive()):
             self.stop = token = threading.Event()
 
@@ -224,10 +230,12 @@ class App:
         hotkey.grid(row=6, column=1, sticky="ew")
         sound = tk.BooleanVar(value=cfg.notification_sound)
         login = tk.BooleanVar(value=cfg.start_with_windows)
+        voice_mode = tk.BooleanVar(value=cfg.voice_mode)
         for row, (label, flag) in enumerate(
             (
                 ("検知時に確認音を鳴らす", sound),
                 ("Windows ログイン時に起動する", login),
+                ("音声モードを開始（Skydive に画面と音声を共有）", voice_mode),
             ),
             7,
         ):
@@ -245,6 +253,7 @@ class App:
                     sound.get(),
                     login.get(),
                     engine.get(),
+                    voice_mode.get(),
                 )
                 if new.detector == "openWakeWord":
                     backend(new.detector).Detector()
@@ -262,10 +271,10 @@ class App:
             root.withdraw()
 
         ttk.Button(frame, text="キャンセル", command=root.withdraw).grid(
-            row=9, sticky="w", pady=(18, 0)
+            row=10, sticky="w", pady=(18, 0)
         )
         ttk.Button(frame, text="保存", command=save).grid(
-            row=9, column=1, sticky="e", pady=(18, 0)
+            row=10, column=1, sticky="e", pady=(18, 0)
         )
         root.deiconify()
         root.lift()
