@@ -79,6 +79,7 @@ class App:
         self.stop = threading.Event()
         self.thread = None
         self.status = tk.StringVar()
+        self.status_error = False
         self.panel = None
         self.paused = paused
         self.missing_recognizer = False
@@ -145,7 +146,8 @@ class App:
         if changed:
             self.settings()
 
-    def display(self, text, active=False):
+    def display(self, text, active=False, *, error=False):
+        self.status_error = error
         self.active = active
         self.status.set(text)
         if self.panel:
@@ -159,7 +161,7 @@ class App:
         if not self.paused or self.config.detector != "SAPI":
             self.missing_recognizer = False
         if self.missing_recognizer:
-            self.display(t("missing_recognizer"))
+            self.display(t("missing_recognizer"), error=True)
             return
         self.display(t("paused" if self.paused else "connecting"))
 
@@ -186,11 +188,11 @@ class App:
                 self.stop.set()
                 self.paused = True
                 self.missing_recognizer = True
-                self.display(t("missing_recognizer"))
+                self.display(t("missing_recognizer"), error=True)
                 if self.root.state() == "withdrawn":
                     self.notify(t("missing_recognizer"))
             if kind == "error":
-                self.display(t("audio_retry"))
+                self.display(t("audio_retry"), error=True)
             if kind == "ready":
                 self.display(t("listening"), True)
             if kind == "wake" and self.active and self.gate.accept(self.config, data):
@@ -205,7 +207,7 @@ class App:
                             "SystemAsterisk", winsound.SND_ALIAS | winsound.SND_ASYNC
                         )
                 except OSError as error:
-                    self.display(str(error), True)
+                    self.display(str(error), True, error=True)
                     self.notify(str(error))
         if not self.paused and (not self.thread or not self.thread.is_alive()):
             self.stop = token = threading.Event()

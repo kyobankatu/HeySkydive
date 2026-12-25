@@ -6,7 +6,7 @@ from pathlib import Path
 
 from . import speech
 
-MODEL_NAME = "vosk-model-small-en-us-0.15"
+from .model import MODEL_NAME
 MODEL_PATH = (
     Path(sys._MEIPASS)
     if getattr(sys, "frozen", False)
@@ -32,13 +32,7 @@ def result_score(result):
     if len(words) != 2:
         return None
     confidence = min(word["conf"] for word in words)
-    if confidence >= 0.92:
-        return 1
-    if confidence >= 0.85:
-        return 0
-    if confidence >= 0.75:
-        return -1
-    return None
+    return speech.confidence_score(confidence)
 
 
 class Detector:

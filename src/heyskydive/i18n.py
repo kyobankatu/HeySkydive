@@ -101,6 +101,14 @@ _MESSAGES = {
     "startup": ("Start when I sign in to Windows", "Windows ログイン時に自動起動する"),
     "save": ("Save", "保存"),
     "cancel": ("Cancel", "キャンセル"),
+    "mic_help": (
+        "Check microphone access and try again.",
+        "???????????????????????????",
+    ),
+    "save_help": (
+        "Check your settings and write permissions, then try again.",
+        "????????????????????????????",
+    ),
     "mic_error": ("Couldn’t list microphones", "マイクを取得できません"),
     "default_mic": ("Windows default", "Windows の既定"),
     "missing_mic": ("Disconnected microphone", "未接続のマイク"),

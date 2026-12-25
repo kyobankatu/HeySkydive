@@ -10,13 +10,6 @@ from heyskydive.config import Config
 from heyskydive.i18n import current_language, set_language, t
 
 
-@pytest.fixture(autouse=True)
-def isolate_language():
-    previous = current_language()
-    yield
-    set_language(previous)
-
-
 @pytest.mark.parametrize("language", ["ja", "en"])
 def test_missing_recognizer_stops_before_any_action(monkeypatch, language):
     def unavailable(*args, **kwargs):

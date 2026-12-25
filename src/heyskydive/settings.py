@@ -223,7 +223,7 @@ class Settings(tk.Frame):
         app = self.app
         self.pause.configure(text=t("resume" if app.paused else "pause"))
         status = app.status.get()
-        normal = status in (t("listening"), t("paused"), t("connecting"))
+        normal = not app.status_error
         if normal:
             caption = status
         elif app.paused:
@@ -253,8 +253,8 @@ class Settings(tk.Frame):
         cfg = self.app.config
         try:
             devices = self.backend(self.engine.get()).devices()
-        except Exception as error:
-            messagebox.showerror(t("mic_error"), str(error), parent=self.master)
+        except Exception:
+            messagebox.showerror(t("mic_error"), t("mic_help"), parent=self.master)
             devices = {}
         self.ids = ["", *devices]
         names = [t("default_mic"), *devices.values()]
@@ -285,6 +285,10 @@ class Settings(tk.Frame):
                 if self.voice.get()
                 else self.hotkey.get().strip(),
             )
-            self.app.save(cfg)
-        except Exception as error:
+        except ValueError as error:
             messagebox.showerror(t("save_error"), str(error), parent=self.master)
+            return
+        try:
+            self.app.save(cfg)
+        except Exception:
+            messagebox.showerror(t("save_error"), t("save_help"), parent=self.master)

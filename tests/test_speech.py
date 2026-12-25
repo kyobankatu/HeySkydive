@@ -28,7 +28,9 @@ def test_english_grammar(monkeypatch, languages, index, langid):
     recognizer = Mock()
     engines = tokens(*languages)
     recognizer.GetRecognizers.return_value = engines
-    grammar = recognizer.CreateRecoContext.return_value.CreateGrammar.return_value
+    context, grammar = Mock(), Mock()
+    recognizer.CreateRecoContext.return_value = context
+    context.CreateGrammar.return_value = grammar
     wake, ignore = Mock(), Mock()
     grammar.Rules.Add.side_effect = [wake, ignore]
     monkeypatch.setattr(speech, "Dispatch", Mock(return_value=recognizer))

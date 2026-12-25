@@ -7,13 +7,6 @@ from heyskydive.config import Config
 from heyskydive.i18n import current_language, set_language, t
 
 
-@pytest.fixture(autouse=True)
-def restore_language():
-    original = current_language()
-    yield
-    set_language(original)
-
-
 @pytest.mark.parametrize(
     "langid, expected", [(0x0411, "ja"), (0x0409, "en"), (0x0412, "en"), (0, "en")]
 )

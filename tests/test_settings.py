@@ -44,7 +44,6 @@ def test_retired_flags_do_not_start_app(monkeypatch, flag):
 @pytest.mark.parametrize("language, resume", [("ja", "再開"), ("en", "Resume")])
 @pytest.mark.parametrize("frozen", [True, False])
 def test_settings_modes(monkeypatch, language, resume, frozen, tk_session):
-    original = current_language()
     set_language(language)
     root = tk.Toplevel(tk_session)
     root.withdraw()
@@ -53,6 +52,7 @@ def test_settings_modes(monkeypatch, language, resume, frozen, tk_session):
         config=Config(hotkey="Alt+F8", language=language),
         active=True,
         paused=False,
+        status_error=False,
         status=tk.StringVar(root, t("listening")),
         save=saved.append,
     )
@@ -90,6 +90,7 @@ def test_settings_modes(monkeypatch, language, resume, frozen, tk_session):
                 voice_mode=True, hotkey="Alt+F8", microphone="mic1", language=selected
             )
         ]
+        app.status_error = True
         app.status.set("Error")
         panel.update_status()
         assert panel.error.cget("text") == "Error"
@@ -98,22 +99,24 @@ def test_settings_modes(monkeypatch, language, resume, frozen, tk_session):
         app.active = False
         panel.update_status()
         assert panel.state_label.cget("text").endswith(t("reconnecting"))
+        app.status_error = False
         for key in ("connecting", "listening"):
             app.status.set(t(key))
             panel.update_status()
             assert not panel.error.winfo_manager()
+        app.status_error = True
         app.paused = True
         app.status.set("English speech recognition is unavailable.")
         panel.update_status()
         assert panel.state_label.cget("text").endswith(t("paused"))
         assert panel.error.cget("text") == app.status.get()
         assert panel.error.winfo_manager() == "pack"
+        app.status_error = False
         app.status.set(t("paused"))
         panel.update_status()
         assert panel.pause.cget("text") == resume
         assert not panel.error.winfo_manager()
     finally:
-        set_language(original)
         root.destroy()
 
 
@@ -125,6 +128,7 @@ def test_cancel_discards_unsaved_changes(monkeypatch, tk_session):
     app.config = Config(language="en")
     app.paused = True
     app.active = False
+    app.status_error = False
     app.status = tk.StringVar(app.root, t("paused"))
     monkeypatch.setattr(
         "heyskydive.app.backend", lambda _: SimpleNamespace(devices=lambda: {})
@@ -139,3 +143,36 @@ def test_cancel_discards_unsaved_changes(monkeypatch, tk_session):
         assert app.panel.delay.get() == "5"
     finally:
         app.root.destroy()
+
+
+@pytest.mark.parametrize("language", ["ja", "en"])
+def test_device_and_save_errors_are_localized(monkeypatch, language, tk_session):
+    set_language(language)
+    errors = []
+
+    def fail(*args):
+        raise OSError("untranslated system detail")
+
+    monkeypatch.setattr(
+        "heyskydive.settings.messagebox.showerror",
+        lambda title, body, **kw: errors.append((title, body)),
+    )
+    root = tk.Toplevel(tk_session)
+    root.withdraw()
+    try:
+        app = SimpleNamespace(
+            config=Config(language=language),
+            active=False,
+            paused=True,
+            status_error=False,
+            status=tk.StringVar(root, t("paused")),
+            save=fail,
+        )
+        panel = Settings(root, app, fail, icon())
+        panel.save()
+        assert errors == [
+            (t("mic_error"), t("mic_help")),
+            (t("save_error"), t("save_help")),
+        ]
+    finally:
+        root.destroy()

@@ -6,8 +6,9 @@ from pathlib import Path
 from urllib.request import urlopen
 from zipfile import ZipFile
 
+from heyskydive.model import MODEL_NAME as MODEL
+
 LOCAL = Path(__file__).resolve().parents[1] / "local"
-MODEL = "vosk-model-small-en-us-0.15"
 URL = f"https://alphacephei.com/vosk/models/{MODEL}.zip"
 SHA256 = "30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498"
 
