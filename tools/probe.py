@@ -1,6 +1,8 @@
 import threading
 
-from heyskydive.speech import listen, synthetic
+from synthetic import synthetic
+
+from heyskydive.speech import listen
 
 stop = threading.Event()
 timer = threading.Timer(6, stop.set)

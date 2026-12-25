@@ -4,6 +4,7 @@ import threading
 import pytest
 
 from heyskydive import speech
+from tools.synthetic import synthetic
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("HEY_SAPI_TEST") != "1", reason="Japanese SAPI required"
@@ -21,7 +22,7 @@ def test_speech(phrase):
     timer = threading.Timer(8, stop.set)
     timer.start()
     try:
-        speech.listen("", scores.append, stop, lambda: None, speech.synthetic(phrase))
+        speech.listen("", scores.append, stop, lambda: None, synthetic(phrase))
     finally:
         timer.cancel()
     assert not stop.is_set()

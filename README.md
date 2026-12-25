@@ -6,11 +6,11 @@ Say **Hey Skydive** to send a global keyboard shortcut from the Windows system t
 
 ### Voice mode (opt-in)
 
-The default shortcut opens text input. To start a voice session, keep the compact Skydive microphone visible and enable 音声モードを開始 in settings (`HeySkydive.exe --settings`). This mode checks a small patch around the microphone in memory, moves the pointer and clicks it instead of sending keys. The chime indicates a UI change. Display scaling, pointer capture and Windows privilege differences can prevent activation.
+The default shortcut opens text input. To start a voice session, keep the compact Skydive microphone visible and select 音声で話す in settings. This mode checks a small patch around the microphone in memory, moves the pointer and clicks it instead of sending keys. The chime indicates a UI change. Display scaling, pointer capture and Windows privilege differences can prevent activation.
 
 **Even an accidental activation can let Skydive see your screen, hear your microphone and operate your computer.** Click the waveform in Skydive to disconnect. Pausing HeySkydive only stops the local listener. See the [Skydive guide](https://learn.chatgpt.com/docs/features/skydive?site_locale=en).
 
-Reopen settings after saving to see the most recent recognition decision and click result. The voice test button (音声接続をテスト) starts a real session without waiting for speech. Some SAPI engines do not report microphone levels.
+Manual launch opens settings. Closing the window leaves the listener in the tray. Launch again to reopen settings. Optional sign-in launch runs in the background.
 
 ### Shortcut setup
 
@@ -22,7 +22,7 @@ The Japanese settings window controls input device, sensitivity, cooldown, short
 
 ## Privacy
 
-The listener processes audio in memory without writing recordings, sending audio or reporting telemetry. Pausing stops the listener. Preferences including the device ID are local to `%APPDATA%\HeySkydive\config.json`. Opening GitHub launches the browser. Skydive handles its own audio and network connections separately.
+The listener processes audio in memory without writing recordings, sending audio or reporting telemetry. Pausing stops the listener. Preferences including the device ID are local to `%APPDATA%\HeySkydive\config.json`. Skydive handles its own audio and network connections separately.
 
 ## Development
 
