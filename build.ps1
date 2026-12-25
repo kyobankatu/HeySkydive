@@ -12,3 +12,4 @@ python -m PyInstaller --log-level ERROR --noconfirm --clean --windowed --onefile
 if ($LASTEXITCODE) { throw "Build failed" }
 python tools/notices.py
 if ($LASTEXITCODE) { throw "License collection failed" }
+(Get-FileHash dist/HeySkydive.exe -Algorithm SHA256).Hash + '  HeySkydive.exe' | Set-Content dist/SHA256SUMS.txt -Encoding ascii

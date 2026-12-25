@@ -11,6 +11,14 @@ from heyskydive.i18n import current_language, set_language, t
 from heyskydive.settings import Settings
 
 
+@pytest.fixture(scope="module")
+def tk_session():
+    root = tk.Tk()
+    root.withdraw()
+    yield root
+    root.destroy()
+
+
 def test_status_uses_current_activity(monkeypatch):
     app = App.__new__(App)
     app.active = False
@@ -35,10 +43,10 @@ def test_retired_flags_do_not_start_app(monkeypatch, flag):
 
 @pytest.mark.parametrize("language, resume", [("ja", "再開"), ("en", "Resume")])
 @pytest.mark.parametrize("frozen", [True, False])
-def test_settings_modes(monkeypatch, language, resume, frozen):
+def test_settings_modes(monkeypatch, language, resume, frozen, tk_session):
     original = current_language()
     set_language(language)
-    root = tk.Tk()
+    root = tk.Toplevel(tk_session)
     root.withdraw()
     saved = []
     app = SimpleNamespace(
@@ -69,11 +77,15 @@ def test_settings_modes(monkeypatch, language, resume, frozen):
         root.update_idletasks()
         assert (panel.winfo_width(), panel.winfo_height()) == size
         assert panel.notice.winfo_width() >= panel.notice.winfo_reqwidth()
-        assert panel.notice.winfo_y() + panel.notice.winfo_height() <= panel.mic.winfo_y()
+        assert (
+            panel.notice.winfo_y() + panel.notice.winfo_height() <= panel.mic.winfo_y()
+        )
         panel.mic.current(1)
         panel.save()
         assert saved == [
-            Config(voice_mode=True, hotkey="Alt+F8", microphone="mic1", language=selected)
+            Config(
+                voice_mode=True, hotkey="Alt+F8", microphone="mic1", language=selected
+            )
         ]
         app.status.set("Error")
         panel.update_status()
@@ -102,9 +114,9 @@ def test_settings_modes(monkeypatch, language, resume, frozen):
         root.destroy()
 
 
-def test_cancel_discards_unsaved_changes(monkeypatch):
+def test_cancel_discards_unsaved_changes(monkeypatch, tk_session):
     app = App.__new__(App)
-    app.root = tk.Tk()
+    app.root = tk.Toplevel(tk_session)
     app.root.withdraw()
     app.panel = None
     app.config = Config()

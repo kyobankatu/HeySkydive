@@ -8,7 +8,8 @@ from pathlib import Path
 import win32api
 import win32event
 
-from .config import keys
+from .config import Config, keys
+from .i18n import set_language, t
 
 user = ct.WinDLL("user32", use_last_error=True)
 RUN = r"Software\Microsoft\Windows\CurrentVersion\Run"
@@ -25,9 +26,11 @@ def single_instance(show=True):
         if error.winerror != 5:
             raise
         if show:
-            user.MessageBoxW(
-                None, "通知領域のマイクから設定を開いてください。", "HeySkydive", 64
-            )
+            try:
+                set_language(Config.load().language)
+            except (OSError, TypeError, ValueError):
+                set_language("system")
+            user.MessageBoxW(None, t("tray_hint"), "HeySkydive", 64)
         return False
     if win32api.GetLastError() == 183:
         if show:
@@ -99,5 +102,5 @@ def shortcut(hotkey):
         held = min(count, len(events) - count)
         if held:
             send([(k, 2) for k in reversed(chord[:held])])
-        raise OSError("ショートカットを送信できませんでした")
+        raise OSError(t("shortcut_failed"))
     return True

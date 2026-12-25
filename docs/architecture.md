@@ -24,7 +24,7 @@ When running from source without English SAPI, run `python tools/fetch_english.p
 
 Use the [development environment](../README.md#development). Run `python -m pytest -q` and `.\build.ps1`. The default tests use no live microphone or real keystrokes. CI skips the optional speech integration tests.
 
-For synthetic SAPI recognition tests, use English (US) desktop SAPI and an English synthesis voice. Run these commands in a fresh PowerShell session with the virtual environment active.
+For synthetic recognition tests, use an English synthesis voice. The tests use English desktop SAPI when installed and otherwise use the local Vosk model. Run these commands in a fresh PowerShell session with the virtual environment active.
 
 ```powershell
 $env:HEY_SAPI_TEST = "1"

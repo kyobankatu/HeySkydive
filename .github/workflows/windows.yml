@@ -25,6 +25,7 @@ jobs:
           path: |
             dist/HeySkydive.exe
             dist/Notices.zip
+            dist/SHA256SUMS.txt
           if-no-files-found: error
   release:
     needs: build
@@ -39,5 +40,16 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          (Get-FileHash HeySkydive.exe).Hash + '  HeySkydive.exe' | Set-Content SHA256SUMS.txt -Encoding ascii
-          gh release create "$env:GITHUB_REF_NAME" HeySkydive.exe Notices.zip SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --verify-tag --generate-notes
+          if ((Get-FileHash HeySkydive.exe).Hash -ne (Get-Content SHA256SUMS.txt).Split(' ')[0]) { throw "Release checksum mismatch" }
+          $docs = "https://github.com/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_REF_NAME"
+          $notes = @"
+          Download **HeySkydive.exe** for Windows 11 x64. The executable is unsigned. Verify it with SHA256SUMS.txt if needed.
+
+          - Say **Hey Skydive** in English. Listening works offline with English Windows speech recognition or the bundled English model.
+          - The interface follows your Windows display language and supports English and Japanese. Change it in Settings.
+          - Launching the app starts local microphone listening. Start with ``--paused`` to configure it before listening.
+          - Text input is the default. Opting into voice mode can start screen and microphone sharing with Skydive, even after a false trigger.
+
+          [Setup and privacy]($docs/README.md) · [Japanese guide]($docs/README.ja.md)
+          "@
+          gh release create "$env:GITHUB_REF_NAME" HeySkydive.exe Notices.zip SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --verify-tag --title "HeySkydive $env:GITHUB_REF_NAME for Windows" --notes "$notes"

@@ -114,9 +114,7 @@ class Settings(tk.Frame):
             pady=8,
         )
         self.notice.grid(row=1, columnspan=2, sticky="ew", pady=(4, 0))
-        self.key_label = tk.Label(
-            body, text=t("shortcut"), font=BOLD, bg=PAPER, fg=INK
-        )
+        self.key_label = tk.Label(body, text=t("shortcut"), font=BOLD, bg=PAPER, fg=INK)
         self.key_label.grid(row=1, column=0, sticky="w", pady=(4, 0))
         self.shortcut = ttk.Entry(body, textvariable=self.hotkey, font=("Segoe UI", 11))
         self.shortcut.grid(row=1, column=1, sticky="ew", ipady=3, pady=(4, 0))
