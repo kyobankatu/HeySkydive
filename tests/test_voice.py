@@ -56,7 +56,9 @@ def mic(monkeypatch):
     button.CurrentBoundingRectangle = SimpleNamespace(
         left=-55, right=-35, top=57, bottom=77
     )
-    action = button.GetCurrentPattern.return_value.QueryInterface.return_value
+    pattern, action = Mock(), Mock()
+    button.GetCurrentPattern.return_value = pattern
+    pattern.QueryInterface.return_value = action
     return target, automation, button, action, uia
 
 
@@ -76,6 +78,15 @@ def test_invoke_without_pointer(monkeypatch, mic):
     )
     button.GetCurrentPattern.assert_called_once_with(uia.UIA_InvokePatternId)
     action.Invoke.assert_called_once_with()
+
+
+def test_wrong_window_is_rejected_before_automation(monkeypatch, mic):
+    target, automation, _, action, _ = mic
+    monkeypatch.setattr(voice, "owner", lambda hwnd: hwnd)
+    with pytest.raises(OSError):
+        voice.invoke_mic(target)
+    automation.ElementFromHandle.assert_not_called()
+    action.Invoke.assert_not_called()
 
 
 @pytest.mark.parametrize(
