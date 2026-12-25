@@ -1,13 +1,37 @@
-# 構成と検証
+# Architecture and verification
 
-Tk が設定とイベント処理を担当します。pystray と認識スレッドはキューにイベントを送ります。停止済みの認識スレッドからの通知は破棄します。設定保存や再開では前のスレッドが終了してから次の入力を開始します。
+[English guide](../README.md) · [Japanese guide](../README.ja.md)
 
-SAPI はプロセス内でコマンド文法と除外語を照合します。確信度の下限は低・標準・高の順に 0.92 / 0.85 / 0.75 です。エンジンの数値が利用できない場合は3段階の評価を使います。単調時計で連続検知を抑え、修飾キーが押されている間は入力を見送ります。
+This document covers development on `main`. The [v0.1.0 release](https://github.com/kyobankatu/HeySkydive/releases/tag/v0.1.0) uses Japanese SAPI and supports shortcut activation only.
 
-## 検証
+## From speech to action
 
-- 通常の pytest は実マイクやキー入力を使いません。CI は日本語音声を必要とするテストをスキップします。
-- 日本語 SAPI 環境では `$env:HEY_SAPI_TEST="1"` を設定し `python -m pytest -p no:faulthandler -q` でメモリ上の合成音声も確認できます。Windows の音声合成中に処理済み例外が表示される場合があるため、この試験だけ faulthandler を無効にしています。
-- `python tools/probe.py` はマイクやキーを使わず、合成音声の認識結果を出力します。検証用ツールは配布版に同梱しません。
-- `python tools/hotkey_test.py` は Ctrl+Alt+Shift+F12 を一時登録して送信し、Windows からの受信を確認します。
-- 実機では手動起動、発話、連続検知の抑制、一時停止、入力の抜き差し、ログイン時起動を確認してください。
+1. Tk owns the settings window and event loop. **System** follows the Windows display language by default. Users can override it with **English** (`en`) or **日本語** (`ja`). This selection affects the interface only.
+2. The listening thread owns the in-process SAPI recognizer and its COM objects. Prefer English (United States) desktop SAPI, then use another installed English desktop recognizer if available. If none is available, show an explicit error and pause. Never substitute Japanese SAPI. Installing the English (United States) Speech feature is the recommended setup.
+3. The command grammar matches **Hey Skydive** in English and rejects similar phrases. Minimum engine confidence is 0.92 at low sensitivity, 0.85 at normal and 0.75 at high. When the numeric score is unavailable, the listener uses SAPI's three-level rating.
+4. The listener and pystray queue events for Tk. Tk discards events from retired listeners. Saving settings or resuming waits for the previous listener to exit before opening another input. A monotonic clock enforces the cooldown.
+5. **Type** sends the global shortcut unless a modifier key is held. **Talk** inspects a small region around the compact Skydive microphone and clicks the button automatically. A change in the button's appearance triggers feedback. It does not confirm a connection.
+
+**A voice activation can share the screen and microphone audio with Skydive and allow computer control.** Pausing the listener releases its microphone input. Disconnect an active session separately using the waveform in Skydive.
+
+## Windows checks
+
+Use the [development environment](../README.md#development). Run `python -m pytest -q` and `.\build.ps1`. The default tests use no live microphone or real keystrokes. CI skips the optional speech integration tests.
+
+For synthetic recognition tests, use English (US) desktop SAPI and an English synthesis voice. Run these commands in a fresh PowerShell session with the virtual environment active.
+
+```powershell
+$env:HEY_SAPI_TEST = "1"
+python -m pytest -p no:faulthandler -q
+Remove-Item Env:HEY_SAPI_TEST
+python tools/probe.py
+```
+
+Windows speech synthesis can raise handled exceptions that faulthandler reports, so the optional test command disables it for that run. The probe prints recognition results from in-memory speech. The separate `python tools/hotkey_test.py` check temporarily registers and sends **Ctrl + Alt + Shift + F12** to verify Windows delivery. Neither tool ships in the executable.
+
+### Manual checks
+
+- Test **System** on English and Japanese Windows. Save each override, reopen settings and switch back to **System**. Verify that only the interface changes and the same English phrase works throughout.
+- Verify that US English takes precedence, then test with only a different English recognizer. With no English recognizer, verify an error and a paused listener even when Japanese SAPI is available.
+- Check manual and sign-in launch, repeated triggers during cooldown, pause and resume, and device removal and reconnection.
+- In a private test session, verify the default shortcut and opt-in microphone click separately. Disconnect in Skydive after testing.
