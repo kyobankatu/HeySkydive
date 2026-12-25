@@ -1,18 +1,27 @@
-# 実験用の専用モデル
+# Train the experimental English wake phrase model
 
-標準 exe は Windows SAPI を使用します。ソース版では [openWakeWord](https://github.com/dscripka/openWakeWord) の特徴抽出器とローカル学習したロジスティック回帰分類器を選べます。モデルは公開物に含めていません。利用時には上流のモデルと音声合成エンジンの利用条件を確認してください。
+[English guide](../README.md) · [Japanese guide](../README.ja.md)
 
-日本語音声が既定の Windows 上で README の開発環境を準備し、リポジトリ直下で実行します。
+The Windows executable uses SAPI. The development source on `main` also supports a local logistic regression classifier using [openWakeWord](https://github.com/dscripka/openWakeWord) features. **Retrain the classifier for the English phrase “Hey Skydive” before using it.** A classifier trained on Japanese speech is unsuitable even when the interface is set to Japanese.
+
+## Prepare and train
+
+Set up the [Windows development environment](../README.md#development). Check the licenses for the upstream models and speech synthesizer. Use an English (US) SAPI synthesis voice and verify that the training script uses English wake phrases and English near misses. Changing the display language alone does not change training audio.
+
+Run from the repository root. Training overwrites `local/hey_skydive_en.npz`. The English detector leaves older Japanese weights in `local/hey_skydive.npz` unused.
 
 ```powershell
 python -m pip install -e ".[dev,ai]"
 python tools/fetch_models.py
 python tools/train.py
-python -m heyskydive --paused
 ```
 
-取得処理は v0.5.1 の特徴抽出用 ONNX ファイル2個の SHA-256 を検証します。学習時にはマイクを使用しません。合成音声に音量変化とノイズを加え、16 kHz モノラルを80ミリ秒ずつ処理します。16フレーム分の特徴から学習した係数は `local/hey_skydive.npz` に保存します。
+The fetch script verifies SHA-256 hashes for two ONNX feature extraction models from openWakeWord v0.5.1. Training uses synthetic speech with gain variation and added noise. It needs no microphone. The feature extractor processes 16 kHz mono audio in 80 ms blocks. The classifier uses 16 frames of features and stores its weights and bias locally. Keep model files out of version control and release packages.
 
-設定で openWakeWord と入力を選び、保存後に再開します。入力機器は16 kHzに対応している必要があります。標準 exe に戻る前に SAPI を選び直してください。
+## Interpret the results
 
-学習に使わない3種類の発話速度で、標準感度での検知数と対象外音声への反応数を出力します。開発機では12件中12件を検知し、対象外36件への反応は0件でした。学習と検証で合成話者、語句が共通で、判定方法の調整にも使用した小規模な回帰試験です。実環境の性能は別途評価してください。
+For each of three speaking rates held out of training, `positive` counts target utterances detected at normal sensitivity and `false` counts non-target samples that triggered detection. The synthetic voice and phrases overlap with training. Treat these counts as a regression check. Evaluate missed activations with new speakers and false triggers during extended background audio before drawing conclusions about real-world accuracy.
+
+## Try the classifier
+
+Run `python -m heyskydive --paused` from source. Select openWakeWord and a microphone that supports 16 kHz, save and resume. Use **Type** for initial tests to avoid automatically starting a screen and audio sharing session. Switch back to SAPI and save before returning to the packaged executable.

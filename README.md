@@ -1,28 +1,45 @@
 # HeySkydive
 
-[日本語の使い方](README.ja.md) · [Download for Windows](https://github.com/kyobankatu/HeySkydive/releases/latest)
+[日本語ガイド](README.ja.md) · [Windows releases](https://github.com/kyobankatu/HeySkydive/releases)
 
-Say **Hey Skydive** to send a global keyboard shortcut from the Windows system tray. This unofficial utility uses local Japanese Windows speech recognition. Skydive must already be running with its shortcut enabled.
+Say **Hey Skydive** to open Skydive's text input or start a voice session. HeySkydive is an unofficial Windows tray app that listens locally. Start Skydive first.
 
-### Voice mode (opt-in)
+> This guide describes the development version for `main`. [Release v0.1.0](https://github.com/kyobankatu/HeySkydive/releases/tag/v0.1.0) uses Japanese desktop speech recognition, has a Japanese interface and sends a shortcut only. Follow the [v0.1.0 instructions](https://github.com/kyobankatu/HeySkydive/blob/v0.1.0/README.md) for that download.
 
-The default shortcut opens text input. To start a voice session, keep the compact Skydive microphone visible and select 音声で話す in settings. This mode checks a small patch around the microphone in memory, moves the pointer and clicks it instead of sending keys. The chime indicates a UI change. Display scaling, pointer capture and Windows privilege differences can prevent activation.
+## Set up the development version
 
-**Even an accidental activation can let Skydive see your screen, hear your microphone and operate your computer.** Click the waveform in Skydive to disconnect. Pausing HeySkydive only stops the local listener. See the [Skydive guide](https://learn.chatgpt.com/docs/features/skydive?site_locale=en).
+1. On Windows 11 x64, allow desktop apps to use the microphone. HeySkydive needs an English desktop SAPI recognizer. It prefers English (United States) and can use another installed English recognizer. If none is available, HeySkydive displays an error and pauses without switching to Japanese. Install the **Speech** feature for **English (United States)** in Windows language settings, then resume listening.
+2. Check that **Ctrl + Shift + Space** opens text input in Skydive. If you use another shortcut, start with `.\HeySkydive.exe --paused`, set the matching shortcut, save and resume.
+3. Run the unsigned [development build](#development). A normal launch opens settings and starts listening. When the tray microphone turns teal, say **Hey Skydive** in English and pause briefly.
 
-Manual launch opens settings. Closing the window leaves the listener in the tray. Launch again to reopen settings. Optional sign-in launch runs in the background.
+On first launch, HeySkydive selects Japanese if Windows uses Japanese and English otherwise. To change it, choose **English** or **日本語** from the **Language** dropdown and save. Your choice stays in effect when the Windows language changes. The wake phrase is always **Hey Skydive** in English.
 
-### Shortcut setup
+## Choose what happens when you speak
 
-1. Check that **Ctrl + Shift + Space** brings up Skydive. If you use a different shortcut, start with `HeySkydive.exe --paused` and configure it first.
-2. Run the unsigned x64 executable on Windows 11 with Japanese desktop SAPI recognition and microphone access enabled.
-3. Say “ヘイ スカイダイブ” and pause briefly. A teal microphone means listening. Right-click the tray icon for settings (設定を開く), pause (一時停止), resume (再開) or exit (終了).
+**Type (文字を入力)** is the default. It sends a global shortcut. Another app can receive it. The chime confirms that Windows accepted the keystrokes. Check Skydive to see whether the input opened.
 
-The Japanese settings window controls input device, sensitivity, cooldown, shortcut, sound and optional sign-in launch. Recognition can trigger on similar speech. The shortcut is system-wide, so another application could receive it. The chime confirms input injection only. Pause during sensitive conversations.
+**Talk (音声で話す) is opt-in and automatically clicks Skydive's microphone. Even a false trigger can share your screen and microphone audio with Skydive and let it operate your computer.** Click the waveform in Skydive to disconnect. Pausing HeySkydive leaves an existing session connected. See the [Skydive guide](https://learn.chatgpt.com/docs/features/skydive?site_locale=en).
+
+Keep the microphone visible on Skydive's compact bar, select **Talk** in settings and save. HeySkydive checks a small area around the button in memory, moves the pointer and clicks. The chime indicates a visual change only. If the button cannot be found, check that the bar is visible and idle. Display scaling, UI changes, pointer capture and differences in app privileges can interfere.
+
+## Tray and settings
+
+Close settings to keep listening in the tray. Launch again to reopen settings or right-click the tray icon to open settings, pause, resume or exit. Pause releases the microphone. Similar speech or video playback may trigger detection, so pause during sensitive conversations.
+
+| Setting | How to use it |
+| --- | --- |
+| Microphone | Choose the default input or a specific device. If listening stops, check the device and permissions. |
+| Sensitivity | Lower it to reduce false triggers or raise it for missed phrases. |
+| Cooldown | Wait 1–120 seconds between triggers. The default is 5 seconds. |
+| Shortcut | Combine Ctrl, Alt or Shift with a letter, Space or F1–F12. |
+| Chime | Enable a Windows system sound for feedback. |
+| Start at sign-in | Off by default. Enabling it adds a background launch to the current user's Run key. |
+
+To uninstall, disable sign-in launch, save, exit from the tray and delete the executable. You can also remove the settings folder.
 
 ## Privacy
 
-The listener processes audio in memory without writing recordings, sending audio or reporting telemetry. Pausing stops the listener. Preferences including the device ID are local to `%APPDATA%\HeySkydive\config.json`. Skydive handles its own audio and network connections separately.
+The listener processes audio in memory without writing recordings, sending audio or reporting telemetry. Pausing stops the listener. Preferences including the device ID are local to `%APPDATA%\HeySkydive\config.json`. Skydive handles screen sharing, session audio and network connections separately.
 
 ## Development
 
@@ -33,10 +50,9 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
 python -m pytest -q
-python -m heyskydive --paused
 .\build.ps1
 ```
 
-The executable uses SAPI. [Experimental openWakeWord training](docs/model-training.md) is available from source. See [architecture and checks](docs/architecture.md). Project code is [MIT licensed](LICENSE). Third-party software and models retain their own licenses.
+Run `dist\HeySkydive.exe` or start from source with `python -m heyskydive --paused`. The executable uses SAPI. [Experimental openWakeWord training](docs/model-training.md) is available from source only. Retrain the classifier in English before use. See [architecture and checks](docs/architecture.md). Project code is [MIT licensed](LICENSE). Third-party software and models retain their own licenses.
 
 The release includes Notices.zip with license texts and the source of pystray (LGPLv3+). You can edit that library in the virtual environment and rebuild with the steps above.
