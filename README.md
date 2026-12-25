@@ -12,7 +12,7 @@ Say **Hey Skydive** to open Skydive's text input or start a voice session. HeySk
 2. Check that **Ctrl + Shift + Space** opens text input in Skydive. If you use another shortcut, start with `.\HeySkydive.exe --paused`, set the matching shortcut, save and resume.
 3. Run the unsigned [development build](#development). A normal launch opens settings and starts listening. When the tray microphone turns teal, say **Hey Skydive** in English and pause briefly.
 
-The default language setting, **System** (システム), follows the Windows display language. Choose **English** (`en`) or **日本語** (`ja`) to override it. Select **System** to follow Windows again. The wake phrase stays **Hey Skydive** in every language.
+On first launch, HeySkydive selects Japanese if Windows uses Japanese and English otherwise. To change it, choose **English** or **日本語** from the **Language** dropdown and save. Your choice stays in effect when the Windows language changes. The wake phrase is always **Hey Skydive** in English.
 
 ## Choose what happens when you speak
 

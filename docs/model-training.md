@@ -8,7 +8,7 @@ The Windows executable uses SAPI. The development source on `main` also supports
 
 Set up the [Windows development environment](../README.md#development). Check the licenses for the upstream models and speech synthesizer. Use an English (US) SAPI synthesis voice and verify that the training script uses English wake phrases and English near misses. Changing the display language alone does not change training audio.
 
-Run from the repository root. Training overwrites `local/hey_skydive.npz`, so back up any weights you want to keep first.
+Run from the repository root. Training overwrites `local/hey_skydive_en.npz`. The English detector leaves older Japanese weights in `local/hey_skydive.npz` unused.
 
 ```powershell
 python -m pip install -e ".[dev,ai]"
