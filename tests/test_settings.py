@@ -170,9 +170,24 @@ def test_device_and_save_errors_are_localized(monkeypatch, language, tk_session)
         )
         panel = Settings(root, app, fail, icon())
         panel.save()
-        assert errors == [
-            (t("mic_error"), t("mic_help")),
-            (t("save_error"), t("save_help")),
-        ]
+        if language == "ja":
+            assert errors == [
+                (
+                    "マイクを取得できません",
+                    "マイクのアクセス許可を確認し、もう一度お試しください。",
+                ),
+                (
+                    "設定を保存できません",
+                    "設定内容と書き込み権限を確認し、もう一度お試しください。",
+                ),
+            ]
+        else:
+            assert errors == [
+                ("Couldn’t list microphones", "Check microphone access and try again."),
+                (
+                    "Couldn’t save settings",
+                    "Check your settings and write permissions, then try again.",
+                ),
+            ]
     finally:
         root.destroy()
