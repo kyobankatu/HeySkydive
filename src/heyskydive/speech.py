@@ -8,7 +8,42 @@ from win32com.client.dynamic import Dispatch
 from win32com.server.policy import EventHandlerPolicy
 from win32com.server.util import wrap
 
-PHRASES = ("ヘイ スカイダイブ", "ヘイ スカイダイヴ", "ヘイスカイダイブ", "Hey Skydive")
+PHRASES = ("Hey Skydive",)
+CONFUSABLES = (
+    "Hey",
+    "Skydive",
+    "Hey Sky",
+    "Hey Skype",
+    "Hey Sky Drive",
+    "Hey Sky Five",
+    "Hey Sky High",
+    "Hey Skydiving",
+    "Hey Skydiver",
+    "Hey Sky Guy",
+    "Hey Siri",
+)
+
+
+class EnglishRecognizerMissing(OSError):
+    pass
+
+
+def english_token(tokens):
+    """Return a SAPI token and LANGID, preferring US English."""
+    fallback = None
+    for i in range(tokens.Count):
+        token = tokens.Item(i)
+        # SAPI stores hexadecimal LANGIDs separated by semicolons.
+        for value in token.GetAttribute("Language").split(";"):
+            try:
+                language = int(value, 16)
+            except ValueError:
+                continue
+            if language == 0x0409:
+                return token, language
+            if language & 0x3FF == 0x09 and fallback is None:
+                fallback = token, language
+    return fallback
 
 
 def devices():
@@ -16,6 +51,16 @@ def devices():
     return {
         tokens.Item(i).Id: tokens.Item(i).GetDescription() for i in range(tokens.Count)
     }
+
+
+def confidence_score(confidence):
+    if confidence >= 0.92:
+        return 1
+    if confidence >= 0.85:
+        return 0
+    if confidence >= 0.75:
+        return -1
+    return None
 
 
 class Events:
@@ -41,14 +86,17 @@ class Events:
             confidence = rule.EngineConfidence
             if confidence <= 0:
                 self.scores.append(rule.Confidence)
-            elif confidence >= 0.75:
-                self.scores.append(
-                    1 if confidence >= 0.92 else 0 if confidence >= 0.85 else -1
-                )
+            elif (score := confidence_score(confidence)) is not None:
+                self.scores.append(score)
 
 
 def listen(device, emit, stop, ready, stream=None):
     recognizer = Dispatch("SAPI.SpInprocRecognizer")
+    selected = english_token(recognizer.GetRecognizers())
+    if selected is None:
+        raise EnglishRecognizerMissing("English speech recognition is not installed.")
+    token, language = selected
+    recognizer.Recognizer = token
     if stream is not None:
         recognizer.AudioInputStream = stream
     elif device:
@@ -62,18 +110,19 @@ def listen(device, emit, stop, ready, stream=None):
             None,
         )
         if token is None:
-            raise OSError("選択したマイクが見つかりません")
+            raise OSError("Selected microphone not found.")
         recognizer.AudioInput = token
     else:
         recognizer.AudioInputStream = Dispatch("SAPI.SpMMAudioIn")
     context = recognizer.CreateRecoContext()
     context.EventInterests = 16 | 1
     grammar = context.CreateGrammar(1)
+    grammar.Reset(language)
     rule = grammar.Rules.Add("wake", 33, 1)
     for phrase in PHRASES:
         rule.InitialState.AddWordTransition(None, phrase)
     reject = grammar.Rules.Add("ignore", 33, 2)
-    for other in ("ヘイ スカイプ", "ヘイ スカイ", "スカイダイブ"):
+    for other in CONFUSABLES:
         reject.InitialState.AddWordTransition(None, other)
     grammar.Rules.Commit()
     events = Events()
@@ -92,10 +141,10 @@ def listen(device, emit, stop, ready, stream=None):
             if events.done:
                 if stream is not None:
                     return
-                raise OSError("音声入力が停止しました")
+                raise OSError("Audio input stopped.")
             if stream is None and time.monotonic() >= check:
                 if recognizer.State == 0 or (device and device not in devices()):
-                    raise OSError("マイクを再接続しています")
+                    raise OSError("Reconnecting microphone.")
                 check = time.monotonic() + 3
     finally:
         point.Unadvise(cookie)

@@ -7,14 +7,13 @@ from heyskydive import speech
 from tools.synthetic import synthetic
 
 pytestmark = pytest.mark.skipif(
-    os.environ.get("HEY_SAPI_TEST") != "1", reason="Japanese SAPI required"
+    os.environ.get("HEY_SAPI_TEST") != "1", reason="English SAPI and English TTS required"
 )
 
 
 @pytest.mark.parametrize(
     "phrase",
-    speech.PHRASES
-    + ("こんにちは", "スカイダイブ", "今日はいい天気です", "ヘイ スカイプ"),
+    speech.PHRASES + speech.CONFUSABLES + ("Good morning", "What time is it"),
 )
 def test_speech(phrase):
     scores = []
