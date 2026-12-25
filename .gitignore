@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.egg-info/
+*.spec
+*.wav
+*.onnx
+*.npy
+.pytest_cache/
+build/
+dist/
+local/
+.env
+config.json
+.ruff_cache/
