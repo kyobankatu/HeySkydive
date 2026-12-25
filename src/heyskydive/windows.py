@@ -5,19 +5,39 @@ import winreg
 from ctypes import wintypes as w
 from pathlib import Path
 
+import win32api
+import win32event
+
 from .config import keys
 
 user = ct.WinDLL("user32", use_last_error=True)
-kernel = ct.WinDLL("kernel32", use_last_error=True)
 RUN = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 
-def single_instance():
-    kernel.CreateMutexW.restype = w.HANDLE
-    handle = kernel.CreateMutexW(None, False, r"Local\HeySkydive.Tray")
-    if not handle:
-        raise ct.WinError(ct.get_last_error())
-    return ct.get_last_error() != 183  # handle held until process exits
+_show = None
+
+
+def single_instance(show=True):
+    global _show
+    try:
+        _show = win32event.CreateEvent(None, False, False, r"Local\HeySkydive.Settings")
+    except win32api.error as error:
+        if error.winerror != 5:
+            raise
+        if show:
+            user.MessageBoxW(
+                None, "通知領域のマイクから設定を開いてください。", "HeySkydive", 64
+            )
+        return False
+    if win32api.GetLastError() == 183:
+        if show:
+            win32event.SetEvent(_show)
+        return False
+    return True
+
+
+def settings_requested():
+    return _show is not None and win32event.WaitForSingleObject(_show, 0) == 0
 
 
 def startup(enabled):
@@ -30,6 +50,7 @@ def startup(enabled):
                     "-m",
                     "heyskydive",
                 ]
+            args.append("--background")
             winreg.SetValueEx(
                 key, "HeySkydive", 0, winreg.REG_SZ, subprocess.list2cmdline(args)
             )

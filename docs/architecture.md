@@ -8,6 +8,6 @@ SAPI はプロセス内でコマンド文法と除外語を照合します。確
 
 - 通常の pytest は実マイクやキー入力を使いません。CI は日本語音声を必要とするテストをスキップします。
 - 日本語 SAPI 環境では `$env:HEY_SAPI_TEST="1"` を設定し `python -m pytest -p no:faulthandler -q` でメモリ上の合成音声も確認できます。Windows の音声合成中に処理済み例外が表示される場合があるため、この試験だけ faulthandler を無効にしています。
-- `HeySkydive.exe --self-test` はマイクやキーを使わず合成音声を確認し、検知成功なら終了コード0を返します。
+- `python tools/probe.py` はマイクやキーを使わず、合成音声の認識結果を出力します。検証用ツールは配布版に同梱しません。
 - `python tools/hotkey_test.py` は Ctrl+Alt+Shift+F12 を一時登録して送信し、Windows からの受信を確認します。
 - 実機では手動起動、発話、連続検知の抑制、一時停止、入力の抜き差し、ログイン時起動を確認してください。

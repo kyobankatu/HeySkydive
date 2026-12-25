@@ -67,7 +67,7 @@ def listen(device, emit, stop, ready, stream=None):
     else:
         recognizer.AudioInputStream = Dispatch("SAPI.SpMMAudioIn")
     context = recognizer.CreateRecoContext()
-    context.EventInterests = 16 | 2
+    context.EventInterests = 16 | 1
     grammar = context.CreateGrammar(1)
     rule = grammar.Rules.Add("wake", 33, 1)
     for phrase in PHRASES:
@@ -100,14 +100,3 @@ def listen(device, emit, stop, ready, stream=None):
     finally:
         point.Unadvise(cookie)
         recognizer.State = 3
-
-
-def synthetic(phrase, rate=0):
-    voice = Dispatch("SAPI.SpVoice")
-    stream = Dispatch("SAPI.SpMemoryStream")
-    stream.Format.Type = 18  # 16 kHz, 16 bit, mono
-    voice.Rate = rate
-    voice.AudioOutputStream = stream
-    voice.Speak(phrase + '<silence msec="1000"/>', 8)
-    stream.Seek(0, 0)
-    return stream

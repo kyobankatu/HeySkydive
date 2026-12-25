@@ -2,9 +2,10 @@
 
 import numpy as np
 from sklearn.linear_model import LogisticRegression
+from synthetic import synthetic
 
 from heyskydive.neural import BLOCK, MODELS, Detector, features
-from heyskydive.speech import PHRASES, synthetic
+from heyskydive.speech import PHRASES
 
 NEGATIVE = (
     "こんにちは",
