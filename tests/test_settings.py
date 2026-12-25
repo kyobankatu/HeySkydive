@@ -7,6 +7,7 @@ import pytest
 from heyskydive import __main__, windows
 from heyskydive.app import App, icon
 from heyskydive.config import Config
+from heyskydive.i18n import current_language, set_language, t
 from heyskydive.settings import Settings
 
 
@@ -18,8 +19,8 @@ def test_status_uses_current_activity(monkeypatch):
     seen = []
     app.panel = SimpleNamespace(update_status=lambda: seen.append(app.active))
     monkeypatch.setattr("heyskydive.app.icon", lambda active: None)
-    app.display("待機中", True)
-    app.display("一時停止中")
+    app.display(t("listening"), True)
+    app.display(t("paused"))
     assert seen == [True, False]
 
 
@@ -32,7 +33,11 @@ def test_retired_flags_do_not_start_app(monkeypatch, flag):
     assert __main__.main() == 2
 
 
-def test_settings_modes(monkeypatch):
+@pytest.mark.parametrize("language, resume", [("ja", "再開"), ("en", "Resume")])
+@pytest.mark.parametrize("frozen", [True, False])
+def test_settings_modes(monkeypatch, language, resume, frozen):
+    original = current_language()
+    set_language(language)
     root = tk.Tk()
     root.withdraw()
     saved = []
@@ -40,27 +45,60 @@ def test_settings_modes(monkeypatch):
         config=Config(hotkey="Alt+F8"),
         active=True,
         paused=False,
-        status=tk.StringVar(root, "待機中"),
+        status=tk.StringVar(root, t("listening")),
         save=saved.append,
     )
-    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "frozen", frozen, raising=False)
     devices = SimpleNamespace(devices=lambda: {"mic1": "External"})
     try:
         panel = Settings(root, app, lambda engine: devices, icon())
+        panel.place(x=0, y=0)
+        root.update_idletasks()
+        size = panel.winfo_width(), panel.winfo_height()
+        assert panel.language.get() == "system"
+        selected = "ja" if language == "en" else "en"
+        panel.language.set(selected)
+        assert current_language() == language
+        assert panel.pause.cget("text") == t("pause")
+        assert panel.mic.get() == t("default_mic")
         assert panel.shortcut.grid_info() and not panel.notice.grid_info()
         panel.hotkey.set("invalid")
         panel.voice.set(True)
         panel.render_mode()
         assert not panel.shortcut.grid_info() and panel.notice.grid_info()
+        root.update_idletasks()
+        assert (panel.winfo_width(), panel.winfo_height()) == size
+        assert panel.notice.winfo_width() >= panel.notice.winfo_reqwidth()
+        assert panel.notice.winfo_y() + panel.notice.winfo_height() <= panel.mic.winfo_y()
         panel.mic.current(1)
         panel.save()
-        assert saved == [Config(voice_mode=True, hotkey="Alt+F8", microphone="mic1")]
-        app.paused = True
-        app.active = False
-        app.status.set("一時停止中")
+        assert saved == [
+            Config(voice_mode=True, hotkey="Alt+F8", microphone="mic1", language=selected)
+        ]
+        app.status.set("Error")
         panel.update_status()
-        assert panel.pause.cget("text") == "再開"
+        assert panel.error.cget("text") == "Error"
+        assert panel.error.winfo_manager() == "pack"
+        assert panel.state_label.cget("text").endswith(t("listening"))
+        app.active = False
+        panel.update_status()
+        assert panel.state_label.cget("text").endswith(t("reconnecting"))
+        for key in ("connecting", "listening"):
+            app.status.set(t(key))
+            panel.update_status()
+            assert not panel.error.winfo_manager()
+        app.paused = True
+        app.status.set("English speech recognition is unavailable.")
+        panel.update_status()
+        assert panel.state_label.cget("text").endswith(t("paused"))
+        assert panel.error.cget("text") == app.status.get()
+        assert panel.error.winfo_manager() == "pack"
+        app.status.set(t("paused"))
+        panel.update_status()
+        assert panel.pause.cget("text") == resume
+        assert not panel.error.winfo_manager()
     finally:
+        set_language(original)
         root.destroy()
 
 
@@ -72,15 +110,17 @@ def test_cancel_discards_unsaved_changes(monkeypatch):
     app.config = Config()
     app.paused = True
     app.active = False
-    app.status = tk.StringVar(app.root, "一時停止中")
+    app.status = tk.StringVar(app.root, t("paused"))
     monkeypatch.setattr(
         "heyskydive.app.backend", lambda _: SimpleNamespace(devices=lambda: {})
     )
     try:
         app.settings()
         app.panel.delay.set("33")
+        app.panel.language.set("ja")
         app.root.withdraw()
         app.settings()
+        assert app.panel.language.get() == "system"
         assert app.panel.delay.get() == "5"
     finally:
         app.root.destroy()
