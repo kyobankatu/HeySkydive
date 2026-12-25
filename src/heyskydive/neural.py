@@ -7,6 +7,7 @@ import sounddevice as sd
 from openwakeword.utils import AudioFeatures
 
 MODELS = Path(__file__).resolve().parents[2] / "local"
+CLASSIFIER = MODELS / "hey_skydive_en.npz"
 BLOCK = 1280
 
 
@@ -27,7 +28,7 @@ def devices():
 class Detector:
     def __init__(self):
         self.encoder = features()
-        with np.load(MODELS / "hey_skydive.npz", allow_pickle=False) as model:
+        with np.load(CLASSIFIER, allow_pickle=False) as model:
             self.weights = model["weights"]
             self.bias = model["bias"]
         self.frames = 0
