@@ -8,7 +8,7 @@ Say **Hey Skydive** to open Skydive's text input or start a voice session. HeySk
 
 ## Set up the development version
 
-1. On Windows 11 x64, allow desktop apps to use the microphone. HeySkydive needs an English desktop SAPI recognizer. It prefers English (United States) and can use another installed English recognizer. If none is available, HeySkydive displays an error and pauses without switching to Japanese. Install the **Speech** feature for **English (United States)** in Windows language settings, then resume listening.
+1. On Windows 11 x64, allow desktop apps to use the microphone. The standard executable includes support for both Windows SAPI and Vosk, plus the Vosk English model (`vosk-model-small-en-us-0.15`). It prefers US English desktop SAPI, then another installed English desktop recognizer. If neither is available, it uses Vosk automatically. You can skip the Windows English language pack even if Speech installation failed with `0x800f081f`.
 2. Check that **Ctrl + Shift + Space** opens text input in Skydive. If you use another shortcut, start with `.\HeySkydive.exe --paused`, set the matching shortcut, save and resume.
 3. Run the unsigned [development build](#development). A normal launch opens settings and starts listening. When the tray microphone turns teal, say **Hey Skydive** in English and pause briefly.
 
@@ -16,11 +16,11 @@ On first launch, HeySkydive selects Japanese if Windows uses Japanese and Englis
 
 ## Choose what happens when you speak
 
-**Type (文字を入力)** is the default. It sends a global shortcut. Another app can receive it. The chime confirms that Windows accepted the keystrokes. Check Skydive to see whether the input opened.
+Under **When activated** (呼びかけたら), **Type** (文字を入力) is the default. It sends a global shortcut. Another app can receive it. The chime confirms that Windows accepted the keystrokes. Check Skydive to see whether the input opened.
 
 **Talk (音声で話す) is opt-in and automatically clicks Skydive's microphone. Even a false trigger can share your screen and microphone audio with Skydive and let it operate your computer.** Click the waveform in Skydive to disconnect. Pausing HeySkydive leaves an existing session connected. See the [Skydive guide](https://learn.chatgpt.com/docs/features/skydive?site_locale=en).
 
-Keep the microphone visible on Skydive's compact bar, select **Talk** in settings and save. HeySkydive checks a small area around the button in memory, moves the pointer and clicks. The chime indicates a visual change only. If the button cannot be found, check that the bar is visible and idle. Display scaling, UI changes, pointer capture and differences in app privileges can interfere.
+Keep the microphone visible on Skydive's compact bar, select **Talk** under **When activated** and save. HeySkydive checks a small area around the button in memory, moves the pointer and clicks. The chime indicates a visual change only. If the button cannot be found, check that the bar is visible and idle. Display scaling, UI changes, pointer capture and differences in app privileges can interfere.
 
 ## Tray and settings
 
@@ -30,16 +30,16 @@ Close settings to keep listening in the tray. Launch again to reopen settings or
 | --- | --- |
 | Microphone | Choose the default input or a specific device. If listening stops, check the device and permissions. |
 | Sensitivity | Lower it to reduce false triggers or raise it for missed phrases. |
-| Cooldown | Wait 1–120 seconds between triggers. The default is 5 seconds. |
+| Ignore repeats for | Ignore further detections for 1–120 seconds after a trigger. The default is 5 seconds. |
 | Shortcut | Combine Ctrl, Alt or Shift with a letter, Space or F1–F12. |
-| Chime | Enable a Windows system sound for feedback. |
-| Start at sign-in | Off by default. Enabling it adds a background launch to the current user's Run key. |
+| Play a sound when HeySkydive responds | Enable a Windows system sound for feedback. |
+| Start when I sign in to Windows | Off by default. Enabling it adds a background launch to the current user's Run key. |
 
 To uninstall, disable sign-in launch, save, exit from the tray and delete the executable. You can also remove the settings folder.
 
 ## Privacy
 
-The listener processes audio in memory without writing recordings, sending audio or reporting telemetry. Pausing stops the listener. Preferences including the device ID are local to `%APPDATA%\HeySkydive\config.json`. Skydive handles screen sharing, session audio and network connections separately.
+Wake phrase recognition always runs offline. The listener processes audio in memory without writing recordings, sending audio or reporting telemetry. Pausing stops the listener. Preferences including the device ID are local to `%APPDATA%\HeySkydive\config.json`. Skydive handles screen sharing, session audio and network connections separately.
 
 ## Development
 
@@ -53,6 +53,10 @@ python -m pytest -q
 .\build.ps1
 ```
 
-Run `dist\HeySkydive.exe` or start from source with `python -m heyskydive --paused`. The executable uses SAPI. [Experimental openWakeWord training](docs/model-training.md) is available from source only. Retrain the classifier in English before use. See [architecture and checks](docs/architecture.md). Project code is [MIT licensed](LICENSE). Third-party software and models retain their own licenses.
+**Executable** — `.\build.ps1` runs `python tools/fetch_english.py` to verify the model and download it if needed. Run `dist\HeySkydive.exe` after the build. The app never downloads a model at startup.
+
+**From source** — After installing dependencies, skip the build. If you have no English desktop SAPI recognizer, run `python tools/fetch_english.py` once before the first launch. Then run `python -m heyskydive --paused` and resume when ready.
+
+[Experimental openWakeWord training](docs/model-training.md) is available from source only. Retrain the classifier in English before use. See [architecture and checks](docs/architecture.md). Project code is [MIT licensed](LICENSE). Third-party software and models retain their own licenses.
 
 The release includes Notices.zip with license texts and the source of pystray (LGPLv3+). You can edit that library in the virtual environment and rebuild with the steps above.
