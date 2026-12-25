@@ -21,6 +21,7 @@ with ZipFile("dist/Notices.zip", "w", ZIP_DEFLATED) as bundle:
         bundle.write(path, path.relative_to(base))
     for name in (
         "pywin32",
+        "comtypes",
         "Pillow",
         "six",
         "pystray",

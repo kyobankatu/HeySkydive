@@ -55,14 +55,6 @@ _MESSAGES = {
         "Couldn’t send the shortcut.",
         "ショートカットを送信できませんでした。",
     ),
-    "button_held": (
-        "Release the keyboard and mouse buttons and try again.",
-        "キーとマウスボタンを離して、もう一度お試しください。",
-    ),
-    "cursor_denied": (
-        "Windows blocked pointer movement. Check the foreground app’s permissions.",
-        "カーソル移動が拒否されました。前面のアプリの権限を確認してください。",
-    ),
     "mic_moved": (
         "The Skydive microphone moved. Try again.",
         "マイクの位置を確認できません。もう一度お試しください。",
@@ -76,8 +68,8 @@ _MESSAGES = {
         "Skydive のマイク表示が変わりませんでした。",
     ),
     "window_unavailable": (
-        "Couldn’t check the Skydive window.",
-        "Skydive の表示を確認できません。",
+        "Can’t operate the Skydive microphone. Check app permissions.",
+        "Skydive のマイクを操作できません。アプリの権限を確認してください。",
     ),
     "listening": ("Listening", "待機中"),
     "paused": ("Paused", "一時停止中"),
