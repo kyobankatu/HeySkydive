@@ -1,9 +1,10 @@
 """Locate the idle microphone in the compact Windows Skydive bar."""
 
+import sys
 import time
 
+import comtypes.client
 import pywintypes
-import win32api
 import win32con
 import win32gui as gui
 import win32process
@@ -113,30 +114,41 @@ def find_mic():
     return None
 
 
-def click(target):
+def invoke_mic(target):
+    # FromPoint returns the WinUI host. Its automation tree exposes the button.
+    if not getattr(sys, "frozen", False):
+        comtypes.client.GetModule("UIAutomationCore.dll")
+    from comtypes.gen import UIAutomationClient as uia
+
     hwnd, x, y = target
-    if any(user.GetAsyncKeyState(k) & 0x8000 for k in (1, 2, 4, 16, 17, 18, 91, 92)):
-        raise OSError(t("button_held"))
-    original = gui.GetCursorPos()
-    try:
-        if not user.SetCursorPos(x, y):
-            raise OSError(t("cursor_denied"))
-        time.sleep(0.12)
-        if (
-            gui.GetCursorPos() != (x, y)
-            or find_mic() != target
-            or gui.GetCursorPos() != (x, y)
-        ):
-            raise OSError(t("mic_moved"))
-        win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0)
-        try:
-            time.sleep(0.08)
-        finally:
-            win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0)
-        time.sleep(0.15)
-    finally:
-        if gui.GetCursorPos() == (x, y):
-            win32api.SetCursorPos(original)
+    hit = gui.WindowFromPoint((x, y))
+    if not hit or owner(hit) != owner(hwnd):
+        raise OSError(t("mic_moved"))
+    automation = comtypes.client.CreateObject(
+        uia.CUIAutomation, interface=uia.IUIAutomation
+    )
+    host = automation.ElementFromHandle(hit)
+    if not host:
+        raise OSError(t("window_unavailable"))
+    condition = automation.CreatePropertyCondition(uia.UIA_AutomationIdPropertyId, "Mic")
+    button = host.FindFirst(uia.TreeScope_Descendants, condition)
+    if not button or (
+        button.CurrentProcessId != owner(hwnd)
+        or button.CurrentControlType != uia.UIA_ButtonControlTypeId
+        or button.CurrentIsOffscreen
+        or not button.CurrentIsEnabled
+    ):
+        raise OSError(t("mic_hidden"))
+    rect = button.CurrentBoundingRectangle
+    if not (rect.left <= x < rect.right and rect.top <= y < rect.bottom):
+        raise OSError(t("mic_moved"))
+    pattern = button.GetCurrentPattern(uia.UIA_InvokePatternId)
+    if not pattern:
+        raise OSError(t("window_unavailable"))
+    invoke = pattern.QueryInterface(uia.IUIAutomationInvokePattern)
+    if find_mic() != target:
+        raise OSError(t("mic_moved"))
+    invoke.Invoke()
 
 
 def activate():
@@ -144,7 +156,7 @@ def activate():
         target = find_mic()
         if not target:
             raise OSError(t("mic_hidden"))
-        click(target)
+        invoke_mic(target)
         changes = 0
         for _ in range(18):
             time.sleep(0.1)
@@ -152,5 +164,5 @@ def activate():
             if changes >= 3:
                 return
         raise OSError(t("mic_unchanged"))
-    except pywintypes.error as error:
+    except (pywintypes.error, comtypes.COMError) as error:
         raise OSError(t("window_unavailable")) from error

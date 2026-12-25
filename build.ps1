@@ -5,8 +5,10 @@ python tools/fetch_english.py
 if ($LASTEXITCODE) { throw "English model preparation failed" }
 python -c "from heyskydive.app import icon; icon().save('assets/mic.ico')"
 if ($LASTEXITCODE) { throw "Icon build failed" }
+python -c "import comtypes.client; comtypes.client.GetModule('UIAutomationCore.dll')"
+if ($LASTEXITCODE) { throw "UI Automation bindings failed" }
 python -m PyInstaller --log-level ERROR --noconfirm --clean --windowed --onefile --name HeySkydive --icon assets/mic.ico `
-    --hidden-import vosk --collect-binaries vosk `
+    --hidden-import comtypes.gen.UIAutomationClient --hidden-import vosk --collect-binaries vosk `
     --hidden-import sounddevice --hidden-import _sounddevice_data --collect-binaries _sounddevice_data `
     --hidden-import _cffi_backend `
     --add-data "local/${model}:${model}" `

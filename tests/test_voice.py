@@ -1,3 +1,6 @@
+from types import SimpleNamespace
+from unittest.mock import Mock
+
 import pytest
 
 from heyskydive import voice
@@ -12,29 +15,18 @@ def test_voice_is_explicit():
 
 def test_no_click_without_mic(monkeypatch):
     monkeypatch.setattr(voice, "find_mic", lambda: None)
-    monkeypatch.setattr(voice, "click", lambda target: pytest.fail("unexpected click"))
-    with pytest.raises(OSError):
-        voice.activate()
-
-
-def test_wrong_window_is_not_clicked(monkeypatch):
-    monkeypatch.setattr(voice.user, "GetAsyncKeyState", lambda k: 0)
-    monkeypatch.setattr(voice.user, "SetCursorPos", lambda x, y: True)
-    monkeypatch.setattr(voice.gui, "GetCursorPos", lambda: (45, 67))
-    monkeypatch.setattr(voice.win32api, "SetCursorPos", lambda pos: None)
-    monkeypatch.setattr(voice, "find_mic", lambda: (999, 45, 67))
     monkeypatch.setattr(
-        voice.win32api, "mouse_event", lambda *args: pytest.fail("unexpected click")
+        voice, "invoke_mic", lambda target: pytest.fail("unexpected click")
     )
     with pytest.raises(OSError):
-        voice.click((123, 45, 67))
+        voice.activate()
 
 
 def test_voice_requires_transition(monkeypatch):
     target = (123, 45, 67)
     clicks = []
     monkeypatch.setattr(voice, "find_mic", lambda: target)
-    monkeypatch.setattr(voice, "click", clicks.append)
+    monkeypatch.setattr(voice, "invoke_mic", clicks.append)
     monkeypatch.setattr(voice.time, "sleep", lambda _: None)
     with pytest.raises(OSError):
         voice.activate()
@@ -44,18 +36,76 @@ def test_voice_requires_transition(monkeypatch):
     assert clicks == [target, target]
 
 
-def test_complete_press_before_restore(monkeypatch):
-    calls = []
-    target = (123, 45, 67)
-    monkeypatch.setattr(voice.user, "GetAsyncKeyState", lambda k: 0)
-    monkeypatch.setattr(voice.user, "SetCursorPos", lambda x, y: True)
-    monkeypatch.setattr(voice.gui, "GetCursorPos", lambda: target[1:])
+@pytest.fixture
+def mic(monkeypatch):
+    uia = voice.comtypes.client.GetModule("UIAutomationCore.dll")
+    automation = Mock()
     monkeypatch.setattr(
-        voice.win32api, "SetCursorPos", lambda pos: calls.append("restore")
+        voice.comtypes.client, "CreateObject", lambda *a, **k: automation
     )
+    target = (123, -45, 67)
+    monkeypatch.setattr(voice.gui, "WindowFromPoint", lambda pos: 456)
+    monkeypatch.setattr(voice, "owner", lambda hwnd: 42)
     monkeypatch.setattr(voice, "find_mic", lambda: target)
-    monkeypatch.setattr(
-        voice.win32api, "mouse_event", lambda flags, *args: calls.append(flags)
+    host = automation.ElementFromHandle.return_value
+    button = host.FindFirst.return_value
+    button.CurrentProcessId = 42
+    button.CurrentControlType = uia.UIA_ButtonControlTypeId
+    button.CurrentIsEnabled = True
+    button.CurrentIsOffscreen = False
+    button.CurrentBoundingRectangle = SimpleNamespace(
+        left=-55, right=-35, top=57, bottom=77
     )
-    voice.click(target)
-    assert calls == [2, 4, "restore"]
+    pattern, action = Mock(), Mock()
+    button.GetCurrentPattern.return_value = pattern
+    pattern.QueryInterface.return_value = action
+    return target, automation, button, action, uia
+
+
+def test_invoke_without_pointer(monkeypatch, mic):
+    target, automation, button, action, uia = mic
+
+    def unexpected(*args):
+        pytest.fail("Unexpected pointer or keyboard access")
+
+    monkeypatch.setattr(voice.gui, "GetCursorPos", unexpected)
+    monkeypatch.setattr(voice.user, "SetCursorPos", unexpected)
+    monkeypatch.setattr(voice.user, "GetAsyncKeyState", unexpected)
+    voice.invoke_mic(target)
+    automation.ElementFromHandle.assert_called_once_with(456)
+    automation.CreatePropertyCondition.assert_called_once_with(
+        uia.UIA_AutomationIdPropertyId, "Mic"
+    )
+    button.GetCurrentPattern.assert_called_once_with(uia.UIA_InvokePatternId)
+    action.Invoke.assert_called_once_with()
+
+
+def test_wrong_window_is_rejected_before_automation(monkeypatch, mic):
+    target, automation, _, action, _ = mic
+    monkeypatch.setattr(voice, "owner", lambda hwnd: hwnd)
+    with pytest.raises(OSError):
+        voice.invoke_mic(target)
+    automation.ElementFromHandle.assert_not_called()
+    action.Invoke.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "change", ["owner", "disabled", "hidden", "bounds", "moved", "unsupported"]
+)
+def test_reject_invalid_mic(monkeypatch, mic, change):
+    target, _, button, action, _ = mic
+    if change == "owner":
+        button.CurrentProcessId = 43
+    elif change == "disabled":
+        button.CurrentIsEnabled = False
+    elif change == "hidden":
+        button.CurrentIsOffscreen = True
+    elif change == "bounds":
+        button.CurrentBoundingRectangle.left = 10
+    elif change == "moved":
+        monkeypatch.setattr(voice, "find_mic", lambda: None)
+    else:
+        button.GetCurrentPattern.return_value = None
+    with pytest.raises(OSError):
+        voice.invoke_mic(target)
+    action.Invoke.assert_not_called()

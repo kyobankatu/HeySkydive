@@ -20,7 +20,7 @@ Under **When activated** (呼びかけたら), **Type** (文字を入力) is the
 
 **Talk (音声で話す) is opt-in and automatically clicks Skydive's microphone. Even a false trigger can share your screen and microphone audio with Skydive and let it operate your computer.** Click the waveform in Skydive to disconnect. Pausing HeySkydive leaves an existing session connected. See the [Skydive guide](https://learn.chatgpt.com/docs/features/skydive?site_locale=en).
 
-Keep the microphone visible on Skydive's compact bar, select **Talk** under **When activated** and save. HeySkydive checks a small area around the button in memory, moves the pointer and clicks. The chime indicates a visual change only. If the button cannot be found, check that the bar is visible and idle. Display scaling, UI changes, pointer capture and differences in app privileges can interfere.
+Keep the microphone visible on Skydive's compact bar, select **Talk** under **When activated** and save. HeySkydive checks a small area around the button in memory and invokes it through Windows UI Automation. You can keep moving the mouse. The chime indicates a visual change only. If activation fails, check that the bar is visible and idle. Display scaling, UI changes and differences in app privileges can interfere.
 
 ## Tray and settings
 
