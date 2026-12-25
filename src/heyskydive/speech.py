@@ -53,6 +53,16 @@ def devices():
     }
 
 
+def confidence_score(confidence):
+    if confidence >= 0.92:
+        return 1
+    if confidence >= 0.85:
+        return 0
+    if confidence >= 0.75:
+        return -1
+    return None
+
+
 class Events:
     # ISpeechRecoContextEvents
     iid = pywintypes.IID("{7B8FCB42-0E9D-4F00-A048-7B04D6179D3D}")
@@ -76,10 +86,8 @@ class Events:
             confidence = rule.EngineConfidence
             if confidence <= 0:
                 self.scores.append(rule.Confidence)
-            elif confidence >= 0.75:
-                self.scores.append(
-                    1 if confidence >= 0.92 else 0 if confidence >= 0.85 else -1
-                )
+            elif (score := confidence_score(confidence)) is not None:
+                self.scores.append(score)
 
 
 def listen(device, emit, stop, ready, stream=None):
