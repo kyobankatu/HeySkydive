@@ -7,7 +7,7 @@ from tkinter import messagebox, ttk
 from PIL import ImageTk
 
 from .config import Config
-from .i18n import t
+from .i18n import LANGUAGES, t
 
 NAVY = "#10223e"
 TEAL = "#006d64"
@@ -78,7 +78,6 @@ class Settings(tk.Frame):
         self.sound = tk.BooleanVar(self, cfg.notification_sound)
         self.login = tk.BooleanVar(self, cfg.start_with_windows)
         self.engine = tk.StringVar(self, cfg.detector)
-        self.language = tk.StringVar(self, cfg.language)
         self.ids = []
         self.header(image)
         body = tk.Frame(self, bg=PAPER, padx=24, pady=16)
@@ -114,9 +113,7 @@ class Settings(tk.Frame):
             pady=8,
         )
         self.notice.grid(row=1, columnspan=2, sticky="ew", pady=(4, 0))
-        self.key_label = tk.Label(
-            body, text=t("shortcut"), font=BOLD, bg=PAPER, fg=INK
-        )
+        self.key_label = tk.Label(body, text=t("shortcut"), font=BOLD, bg=PAPER, fg=INK)
         self.key_label.grid(row=1, column=0, sticky="w", pady=(4, 0))
         self.shortcut = ttk.Entry(body, textvariable=self.hotkey, font=("Segoe UI", 11))
         self.shortcut.grid(row=1, column=1, sticky="ew", ipady=3, pady=(4, 0))
@@ -181,11 +178,12 @@ class Settings(tk.Frame):
 
         divider(10)
         label(11, t("language"))
-        choice(
-            body,
-            self.language,
-            [("system", t("system")), ("en", "English"), ("ja", "日本語")],
-        ).grid(row=11, column=1, sticky="ew")
+        names = {"en": "English", "ja": "日本語"}
+        self.language = ttk.Combobox(
+            body, state="readonly", font=FONT, values=[names[key] for key in LANGUAGES]
+        )
+        self.language.current(LANGUAGES.index(cfg.language))
+        self.language.grid(row=11, column=1, sticky="ew", ipady=3)
 
         footer = tk.Frame(self, bg=SOFT, padx=24, pady=14)
         footer.pack(fill="x")
@@ -225,7 +223,7 @@ class Settings(tk.Frame):
         app = self.app
         self.pause.configure(text=t("resume" if app.paused else "pause"))
         status = app.status.get()
-        normal = status in (t("listening"), t("paused"), t("connecting"))
+        normal = not app.status_error
         if normal:
             caption = status
         elif app.paused:
@@ -255,8 +253,8 @@ class Settings(tk.Frame):
         cfg = self.app.config
         try:
             devices = self.backend(self.engine.get()).devices()
-        except Exception as error:
-            messagebox.showerror(t("mic_error"), str(error), parent=self.master)
+        except Exception:
+            messagebox.showerror(t("mic_error"), t("mic_help"), parent=self.master)
             devices = {}
         self.ids = ["", *devices]
         names = [t("default_mic"), *devices.values()]
@@ -275,7 +273,7 @@ class Settings(tk.Frame):
             ):
                 raise ValueError(t("invalid_delay"))
             cfg = Config(
-                language=self.language.get(),
+                language=LANGUAGES[self.language.current()],
                 microphone=self.ids[self.mic.current()],
                 sensitivity=self.sensitivity.get(),
                 cooldown_seconds=int(self.delay.get()),
@@ -287,6 +285,10 @@ class Settings(tk.Frame):
                 if self.voice.get()
                 else self.hotkey.get().strip(),
             )
-            self.app.save(cfg)
-        except Exception as error:
+        except ValueError as error:
             messagebox.showerror(t("save_error"), str(error), parent=self.master)
+            return
+        try:
+            self.app.save(cfg)
+        except Exception:
+            messagebox.showerror(t("save_error"), t("save_help"), parent=self.master)

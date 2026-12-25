@@ -5,10 +5,10 @@ import sys
 from typing import Literal
 
 Language = Literal["en", "ja"]
-LANGUAGES = ("system", "en", "ja")
+LANGUAGES = ("en", "ja")
 
 
-def _system_language() -> Language:
+def system_language() -> Language:
     if sys.platform == "win32":
         # PRIMARYLANGID is the low 10 bits of the user's UI LANGID.
         if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x11:
@@ -16,14 +16,12 @@ def _system_language() -> Language:
     return "en"
 
 
-_language = _system_language()
+_language = system_language()
 
 
 def set_language(language: str) -> None:
     global _language
-    if language == "system":
-        _language = _system_language()
-    elif language in ("en", "ja"):
+    if language in LANGUAGES:
         _language = language
     else:
         raise ValueError(t("invalid_config"))
@@ -34,6 +32,53 @@ def current_language() -> Language:
 
 
 _MESSAGES = {
+    "open_settings": ("Open settings", "設定を開く"),
+    "quit": ("Quit", "終了"),
+    "config_error": ("Couldn’t load settings", "設定を読み込めません"),
+    "config_recover": (
+        "Listening is paused. Review and save your settings, then select Resume.",
+        "待機を一時停止しました。設定を確認して保存し、再開してください。",
+    ),
+    "missing_recognizer": (
+        "English speech recognition is unavailable. Reinstall the app or run tools/fetch_english.py from source, then resume.",
+        "英語の音声認識が利用できません。アプリを再インストールするか、ソース版では tools/fetch_english.py を実行して再開してください。",
+    ),
+    "audio_retry": (
+        "Can’t start listening. Check the microphone and its permissions. Retrying…",
+        "マイクとアクセス許可を確認してください。再接続を試みています。",
+    ),
+    "tray_hint": (
+        "Open settings from the microphone icon in the notification area.",
+        "通知領域のマイクから設定を開いてください。",
+    ),
+    "shortcut_failed": (
+        "Couldn’t send the shortcut.",
+        "ショートカットを送信できませんでした。",
+    ),
+    "button_held": (
+        "Release the keyboard and mouse buttons and try again.",
+        "キーとマウスボタンを離して、もう一度お試しください。",
+    ),
+    "cursor_denied": (
+        "Windows blocked pointer movement. Check the foreground app’s permissions.",
+        "カーソル移動が拒否されました。前面のアプリの権限を確認してください。",
+    ),
+    "mic_moved": (
+        "The Skydive microphone moved. Try again.",
+        "マイクの位置を確認できません。もう一度お試しください。",
+    ),
+    "mic_hidden": (
+        "Make sure the Skydive microphone is visible.",
+        "Skydive のマイクが表示されているか確認してください。",
+    ),
+    "mic_unchanged": (
+        "The Skydive microphone didn’t respond.",
+        "Skydive のマイク表示が変わりませんでした。",
+    ),
+    "window_unavailable": (
+        "Couldn’t check the Skydive window.",
+        "Skydive の表示を確認できません。",
+    ),
     "listening": ("Listening", "待機中"),
     "paused": ("Paused", "一時停止中"),
     "connecting": ("Connecting…", "接続中…"),
@@ -41,7 +86,6 @@ _MESSAGES = {
     "pause": ("Pause", "一時停止"),
     "resume": ("Resume", "再開"),
     "language": ("Language", "表示言語"),
-    "system": ("System", "システム"),
     "on_wake": ("When activated", "呼びかけたら"),
     "voice": ("Talk", "音声で話す"),
     "text": ("Type", "文字を入力"),
@@ -65,6 +109,14 @@ _MESSAGES = {
     "startup": ("Start when I sign in to Windows", "Windows ログイン時に自動起動する"),
     "save": ("Save", "保存"),
     "cancel": ("Cancel", "キャンセル"),
+    "mic_help": (
+        "Check microphone access and try again.",
+        "???????????????????????????",
+    ),
+    "save_help": (
+        "Check your settings and write permissions, then try again.",
+        "????????????????????????????",
+    ),
     "mic_error": ("Couldn’t list microphones", "マイクを取得できません"),
     "default_mic": ("Windows default", "Windows の既定"),
     "missing_mic": ("Disconnected microphone", "未接続のマイク"),

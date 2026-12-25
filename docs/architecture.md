@@ -6,7 +6,7 @@ This document covers development on `main`. The [v0.1.0 release](https://github.
 
 ## From speech to action
 
-1. Tk owns the settings window and event loop. **System** selects Japanese for a Japanese Windows display language and English otherwise. Users can override it with **English** (`en`) or **日本語** (`ja`). This selection affects the interface only.
+1. Tk owns the settings window and event loop. First launch and migration of legacy settings resolve the Windows display language once and persist Japanese (`ja`) or English (`en`). The dropdown changes only the interface language.
 2. The listener selects US English desktop SAPI first, then any other installed English desktop SAPI recognizer. If no English recognizer is installed, it uses Vosk with `vosk-model-small-en-us-0.15`, even on systems with Japanese SAPI. Both paths recognize **Hey Skydive** offline.
 3. On the SAPI path, the listening thread owns the in-process recognizer and its COM objects. The command grammar targets the English wake phrase. Minimum engine confidence is 0.92 at low sensitivity, 0.85 at normal and 0.75 at high. When the numeric score is unavailable, the listener uses SAPI's three-level rating.
 4. The listener and pystray queue events for Tk. Tk discards events from retired listeners. Saving settings or resuming waits for the previous listener to exit before opening another input. A monotonic clock enforces the cooldown.
@@ -24,7 +24,7 @@ When running from source without English SAPI, run `python tools/fetch_english.p
 
 Use the [development environment](../README.md#development). Run `python -m pytest -q` and `.\build.ps1`. The default tests use no live microphone or real keystrokes. CI skips the optional speech integration tests.
 
-For synthetic SAPI recognition tests, use English (US) desktop SAPI and an English synthesis voice. Run these commands in a fresh PowerShell session with the virtual environment active.
+For synthetic recognition tests, use an English synthesis voice. The tests use English desktop SAPI when installed and otherwise use the local Vosk model. Run these commands in a fresh PowerShell session with the virtual environment active.
 
 ```powershell
 $env:HEY_SAPI_TEST = "1"
@@ -37,7 +37,7 @@ Windows speech synthesis can raise handled exceptions that faulthandler reports,
 
 ### Manual checks
 
-- Test **System** on English and Japanese Windows. Save each override, reopen settings and switch back to **System**. Verify that only the interface changes and the same English phrase works throughout.
+- Test first launch on English and Japanese Windows. Save each language, reopen settings and verify that the same English phrase works throughout.
 - Verify that US English takes precedence, then test with only a different English recognizer. Confirm that both configurations use SAPI even when the Vosk model is present.
 - On a machine without English SAPI, copy only `dist\HeySkydive.exe` to an empty folder and start it offline. Verify that Vosk recognizes the phrase without a separate model folder or English language pack. Include a system with only Japanese SAPI.
 - On the same configuration, prepare the model once in a source checkout, then run `python -m heyskydive --paused` offline. Resume and verify the same phrase works.
