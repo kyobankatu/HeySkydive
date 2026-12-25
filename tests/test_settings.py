@@ -50,7 +50,7 @@ def test_settings_modes(monkeypatch, language, resume, frozen, tk_session):
     root.withdraw()
     saved = []
     app = SimpleNamespace(
-        config=Config(hotkey="Alt+F8"),
+        config=Config(hotkey="Alt+F8", language=language),
         active=True,
         paused=False,
         status=tk.StringVar(root, t("listening")),
@@ -63,9 +63,12 @@ def test_settings_modes(monkeypatch, language, resume, frozen, tk_session):
         panel.place(x=0, y=0)
         root.update_idletasks()
         size = panel.winfo_width(), panel.winfo_height()
-        assert panel.language.get() == "system"
+        assert panel.language.instate(["readonly"])
+        assert tuple(panel.language["values"]) == ("English", "日本語")
+        assert panel.language.get() == ("日本語" if language == "ja" else "English")
         selected = "ja" if language == "en" else "en"
-        panel.language.set(selected)
+        panel.language.current(1 if selected == "ja" else 0)
+        assert panel.language.get() == ("日本語" if selected == "ja" else "English")
         assert current_language() == language
         assert panel.pause.cget("text") == t("pause")
         assert panel.mic.get() == t("default_mic")
@@ -119,7 +122,7 @@ def test_cancel_discards_unsaved_changes(monkeypatch, tk_session):
     app.root = tk.Toplevel(tk_session)
     app.root.withdraw()
     app.panel = None
-    app.config = Config()
+    app.config = Config(language="en")
     app.paused = True
     app.active = False
     app.status = tk.StringVar(app.root, t("paused"))
@@ -129,10 +132,10 @@ def test_cancel_discards_unsaved_changes(monkeypatch, tk_session):
     try:
         app.settings()
         app.panel.delay.set("33")
-        app.panel.language.set("ja")
+        app.panel.language.current(1)
         app.root.withdraw()
         app.settings()
-        assert app.panel.language.get() == "system"
+        assert app.panel.language.get() == "English"
         assert app.panel.delay.get() == "5"
     finally:
         app.root.destroy()

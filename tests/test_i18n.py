@@ -21,7 +21,7 @@ def test_system_uses_windows_display_language(monkeypatch, langid, expected):
     kernel = SimpleNamespace(GetUserDefaultUILanguage=lambda: langid)
     monkeypatch.setattr(i18n.ctypes, "windll", SimpleNamespace(kernel32=kernel))
     set_language("ja" if expected == "en" else "en")
-    set_language("system")
+    set_language(Config().language)
     assert current_language() == expected
 
 
@@ -49,8 +49,22 @@ def test_explicit_language_and_validation(language, listening, invalid, shortcut
 def test_language_roundtrip_and_legacy_config(tmp_path):
     path = tmp_path / "config.json"
     path.write_text('{"sensitivity": 2}', encoding="utf-8")
-    assert Config.load(path) == Config(language="system", sensitivity=2)
-    for language in ("ja", "en", "system"):
+    assert Config.load(path) == Config(sensitivity=2)
+    for language in ("ja", "en"):
         cfg = Config(language=language)
         cfg.save(path)
         assert Config.load(path) == cfg
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_windows_language_only_used_once(tmp_path, monkeypatch, legacy):
+    path = tmp_path / "config.json"
+    if legacy:
+        path.write_text('{"language":"system","voice_mode":true}', encoding="utf-8")
+    kernel = SimpleNamespace(GetUserDefaultUILanguage=lambda: 0x0411)
+    monkeypatch.setattr(i18n.ctypes, "windll", SimpleNamespace(kernel32=kernel))
+    assert Config.load(path) == Config(language="ja", voice_mode=legacy)
+    kernel.GetUserDefaultUILanguage = lambda: 0x0409
+    assert Config.load(path) == Config(language="ja", voice_mode=legacy)
+    with pytest.raises(ValueError):
+        Config(language="system")

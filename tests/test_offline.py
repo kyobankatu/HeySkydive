@@ -6,7 +6,7 @@ from heyskydive import app, english, speech
 from heyskydive.config import Config
 
 
-@pytest.mark.parametrize("lang", ["en", "ja", "system"])
+@pytest.mark.parametrize("lang", ["en", "ja"])
 def test_fallback_requires_missing_sapi(monkeypatch, lang):
     calls = []
 

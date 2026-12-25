@@ -5,10 +5,10 @@ import sys
 from typing import Literal
 
 Language = Literal["en", "ja"]
-LANGUAGES = ("system", "en", "ja")
+LANGUAGES = ("en", "ja")
 
 
-def _system_language() -> Language:
+def system_language() -> Language:
     if sys.platform == "win32":
         # PRIMARYLANGID is the low 10 bits of the user's UI LANGID.
         if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x11:
@@ -16,14 +16,12 @@ def _system_language() -> Language:
     return "en"
 
 
-_language = _system_language()
+_language = system_language()
 
 
 def set_language(language: str) -> None:
     global _language
-    if language == "system":
-        _language = _system_language()
-    elif language in ("en", "ja"):
+    if language in LANGUAGES:
         _language = language
     else:
         raise ValueError(t("invalid_config"))
@@ -88,7 +86,6 @@ _MESSAGES = {
     "pause": ("Pause", "一時停止"),
     "resume": ("Resume", "再開"),
     "language": ("Language", "表示言語"),
-    "system": ("System", "システム"),
     "on_wake": ("When activated", "呼びかけたら"),
     "voice": ("Talk", "音声で話す"),
     "text": ("Type", "文字を入力"),

@@ -29,7 +29,7 @@ def single_instance(show=True):
             try:
                 set_language(Config.load().language)
             except (OSError, TypeError, ValueError):
-                set_language("system")
+                pass
             user.MessageBoxW(None, t("tray_hint"), "HeySkydive", 64)
         return False
     if win32api.GetLastError() == 183:

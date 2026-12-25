@@ -46,7 +46,7 @@ jobs:
           Download **HeySkydive.exe** for Windows 11 x64. The executable is unsigned. Verify it with SHA256SUMS.txt if needed.
 
           - Say **Hey Skydive** in English. Listening works offline with English Windows speech recognition or the bundled English model.
-          - The interface follows your Windows display language and supports English and Japanese. Change it in Settings.
+          - Windows sets the initial language. Choose English or Japanese from the Language dropdown in Settings.
           - Launching the app starts local microphone listening. Start with ``--paused`` to configure it before listening.
           - Text input is the default. Opting into voice mode can start screen and microphone sharing with Skydive, even after a false trigger.
 
