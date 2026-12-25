@@ -124,10 +124,10 @@ class App:
         self.root.withdraw()
 
     def display(self, text, active=False):
+        self.active = active
         self.status.set(text)
         if self.panel:
             self.panel.update_status()
-        self.active = active
         self.tray.title = ("HeySkydive • " + text)[:60]
         self.tray.icon = icon(active)
         self.tray.update_menu()

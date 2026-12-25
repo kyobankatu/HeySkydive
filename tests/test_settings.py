@@ -10,6 +10,19 @@ from heyskydive.config import Config
 from heyskydive.settings import Settings
 
 
+def test_status_uses_current_activity(monkeypatch):
+    app = App.__new__(App)
+    app.active = False
+    app.tray = SimpleNamespace(update_menu=lambda: None)
+    app.status = SimpleNamespace(set=lambda text: None)
+    seen = []
+    app.panel = SimpleNamespace(update_status=lambda: seen.append(app.active))
+    monkeypatch.setattr("heyskydive.app.icon", lambda active: None)
+    app.display("待機中", True)
+    app.display("一時停止中")
+    assert seen == [True, False]
+
+
 @pytest.mark.parametrize("flag", ["--self-test", "--test-voice"])
 def test_retired_flags_do_not_start_app(monkeypatch, flag):
     monkeypatch.setattr(sys, "argv", ["HeySkydive", flag])
