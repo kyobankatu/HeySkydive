@@ -35,17 +35,30 @@ def backend(name):
     return neural
 
 
+def listen(settings, stop, post):
+    args = (
+        settings.microphone,
+        lambda score: post("wake", score),
+        stop,
+        lambda: post("ready"),
+    )
+    try:
+        backend(settings.detector).listen(*args)
+    except speech.EnglishRecognizerMissing:
+        from . import english
+
+        english.listen(*args)
+
+
 def worker(settings, stop, post):
     pythoncom.CoInitialize()
     try:
         while not stop.is_set():
             try:
-                backend(settings.detector).listen(
-                    settings.microphone,
-                    lambda score: post("wake", score),
-                    stop,
-                    lambda: post("ready"),
-                )
+                listen(settings, stop, post)
+            except speech.EnglishRecognizerMissing:
+                post("missing")
+                return
             except Exception:
                 post("error")
                 stop.wait(5)
@@ -69,6 +82,7 @@ class App:
         self.status_error = False
         self.panel = None
         self.paused = paused
+        self.missing_recognizer = False
         self.active = False
         try:
             self.config = Config.load()
@@ -144,6 +158,11 @@ class App:
 
     def restart(self):
         self.stop.set()
+        if not self.paused or self.config.detector != "SAPI":
+            self.missing_recognizer = False
+        if self.missing_recognizer:
+            self.display(t("missing_recognizer"), error=True)
+            return
         self.display(t("paused" if self.paused else "connecting"))
 
     def poll(self):
@@ -165,6 +184,13 @@ class App:
                 self.restart()
             if kind == "settings":
                 self.settings()
+            if kind == "missing":
+                self.stop.set()
+                self.paused = True
+                self.missing_recognizer = True
+                self.display(t("missing_recognizer"), error=True)
+                if self.root.state() == "withdrawn":
+                    self.notify(t("missing_recognizer"))
             if kind == "error":
                 self.display(t("audio_retry"), error=True)
             if kind == "ready":
