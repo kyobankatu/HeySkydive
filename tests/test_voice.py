@@ -42,3 +42,20 @@ def test_voice_requires_transition(monkeypatch):
     monkeypatch.setattr(voice, "find_mic", lambda: target if len(clicks) == 1 else None)
     voice.activate()
     assert clicks == [target, target]
+
+
+def test_complete_press_before_restore(monkeypatch):
+    calls = []
+    target = (123, 45, 67)
+    monkeypatch.setattr(voice.user, "GetAsyncKeyState", lambda k: 0)
+    monkeypatch.setattr(voice.user, "SetCursorPos", lambda x, y: True)
+    monkeypatch.setattr(voice.gui, "GetCursorPos", lambda: target[1:])
+    monkeypatch.setattr(
+        voice.win32api, "SetCursorPos", lambda pos: calls.append("restore")
+    )
+    monkeypatch.setattr(voice, "find_mic", lambda: target)
+    monkeypatch.setattr(
+        voice.win32api, "mouse_event", lambda flags, *args: calls.append(flags)
+    )
+    voice.click(target)
+    assert calls == [2, 4, "restore"]

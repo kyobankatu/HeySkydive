@@ -122,15 +122,19 @@ def click(target):
             raise OSError(
                 "カーソル移動が拒否されました。前面アプリの権限を確認してください"
             )
+        time.sleep(0.12)
         if (
             gui.GetCursorPos() != (x, y)
             or find_mic() != target
             or gui.GetCursorPos() != (x, y)
         ):
             raise OSError("マイクの位置を確認できません")
-        win32api.mouse_event(
-            win32con.MOUSEEVENTF_LEFTDOWN | win32con.MOUSEEVENTF_LEFTUP, 0, 0
-        )
+        win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0)
+        try:
+            time.sleep(0.08)
+        finally:
+            win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0)
+        time.sleep(0.15)
     finally:
         if gui.GetCursorPos() == (x, y):
             win32api.SetCursorPos(original)
@@ -142,9 +146,11 @@ def activate():
         if not target:
             raise OSError("Skydive のマイクが見つかりません")
         click(target)
-        for _ in range(8):
+        changes = 0
+        for _ in range(18):
             time.sleep(0.1)
-            if find_mic() is None:
+            changes = changes + 1 if find_mic() is None else 0
+            if changes >= 3:
                 return
         raise OSError("Skydive のマイク表示が変わりませんでした")
     except pywintypes.error as error:

@@ -10,6 +10,8 @@ The default shortcut opens text input. To start a voice session, keep the compac
 
 **Even an accidental activation can let Skydive see your screen, hear your microphone and operate your computer.** Click the waveform in Skydive to disconnect. Pausing HeySkydive only stops the local listener. See the [Skydive guide](https://learn.chatgpt.com/docs/features/skydive?site_locale=en).
 
+Reopen settings after saving to see the most recent recognition decision and click result. The voice test button (音声接続をテスト) starts a real session without waiting for speech. Some SAPI engines do not report microphone levels.
+
 ### Shortcut setup
 
 1. Check that **Ctrl + Shift + Space** brings up Skydive. If you use a different shortcut, start with `HeySkydive.exe --paused` and configure it first.

@@ -1,6 +1,7 @@
 import queue
 import sys
 import threading
+import time
 import tkinter as tk
 import webbrowser
 import winsound
@@ -47,6 +48,7 @@ def worker(settings, stop, post):
                     lambda score: post("wake", score),
                     stop,
                     lambda: post("ready"),
+                    **({"report": post} if settings.detector == "SAPI" else {}),
                 )
             except Exception as error:
                 post("error", str(error))
@@ -68,6 +70,9 @@ class App:
         self.stop = threading.Event()
         self.thread = None
         self.status = tk.StringVar(value="一時停止中")
+        self.level = tk.IntVar()
+        self.heard = tk.StringVar(value="呼びかけを待っています")
+        self.action = tk.StringVar(value="操作なし")
         self.paused = paused
         self.active = False
         try:
@@ -112,6 +117,7 @@ class App:
 
     def restart(self):
         self.stop.set()
+        self.level.set(0)
         self.display("一時停止中" if self.paused else "接続中…")
 
     def poll(self):
@@ -135,11 +141,19 @@ class App:
                 self.display("再試行中 • " + data)
             if kind == "ready":
                 self.display("待機中 • Hey Skydive", True)
+            if kind == "level":
+                self.level.set(data)
+            if kind == "heard":
+                self.heard.set(time.strftime("%H:%M:%S ") + data)
+            if kind == "test" and self.config.voice_mode and not self.paused:
+                self.test_voice()
+            if kind == "wake" and self.active and data < 1 - self.config.sensitivity:
+                self.heard.set(self.heard.get() + " • 感度の閾値未満")
             if kind == "wake" and self.active and self.gate.accept(self.config, data):
                 try:
                     if self.config.voice_mode:
-                        voice.activate()
-                        self.display("マイク表示が切り替わりました • 待機中", True)
+                        if not self.test_voice():
+                            continue
                     elif not windows.shortcut(self.config.hotkey):
                         continue
                     if self.config.notification_sound:
@@ -163,6 +177,20 @@ class App:
             )
             self.thread.start()
         self.root.after(60, self.poll)
+
+    def test_voice(self):
+        stamp = time.strftime("%H:%M:%S ")
+        self.action.set(stamp + "マイクを確認中…")
+        self.root.update_idletasks()
+        try:
+            voice.activate()
+        except OSError as error:
+            self.action.set(stamp + str(error))
+            self.display(str(error), True)
+            return False
+        self.action.set(stamp + "クリック後にマイク表示が変化しました")
+        self.display("待機中 • Hey Skydive", True)
+        return True
 
     def settings(self):
         root = self.root
@@ -276,5 +304,22 @@ class App:
         ttk.Button(frame, text="保存", command=save).grid(
             row=10, column=1, sticky="e", pady=(18, 0)
         )
+        if cfg.detector == "SAPI":
+            ttk.Label(frame, text="マイク入力").grid(row=11, sticky="w", pady=(14, 0))
+            ttk.Progressbar(frame, variable=self.level, maximum=100).grid(
+                row=11, column=1, sticky="ew", pady=(14, 0)
+            )
+            ttk.Label(frame, textvariable=self.heard, wraplength=375).grid(
+                row=12, columnspan=2, sticky="w", pady=6
+            )
+        ttk.Label(frame, textvariable=self.action, wraplength=375).grid(
+            row=13, columnspan=2, sticky="w"
+        )
+        if cfg.voice_mode:
+            ttk.Button(
+                frame,
+                text="音声接続をテスト（画面と音声を共有）",
+                command=lambda: self.post("test"),
+            ).grid(row=14, columnspan=2, sticky="ew", pady=(12, 0))
         root.deiconify()
         root.lift()

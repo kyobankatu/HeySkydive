@@ -26,6 +26,8 @@ def main():
         app = App("--paused" in sys.argv)
         if "--settings" in sys.argv:
             app.root.after(200, app.settings)
+            if "--test-voice" in sys.argv and app.config.voice_mode:
+                app.root.after(2500, lambda: app.post("test"))
         app.root.mainloop()
     return 0
 
