@@ -4,21 +4,15 @@ import numpy as np
 from sklearn.linear_model import LogisticRegression
 from synthetic import synthetic
 
-from heyskydive.neural import BLOCK, MODELS, Detector, features
-from heyskydive.speech import PHRASES
+from heyskydive.neural import BLOCK, CLASSIFIER, Detector, features
+from heyskydive.speech import CONFUSABLES, PHRASES
 
-NEGATIVE = (
-    "こんにちは",
-    "ヘイ",
-    "スカイダイブ",
-    "ヘイ スカイプ",
-    "ヘイ スカイ",
-    "明日の天気",
-    "スカイダイビング",
-    "ヘイ タイマー",
-    "おはようございます",
-    "はい ただいま",
-    "ヘイ タクシー",
+NEGATIVE = CONFUSABLES + (
+    "Hello",
+    "Good morning",
+    "What is the weather tomorrow",
+    "Set a timer",
+    "I like skydiving",
     "",
 )
 rng = np.random.default_rng(27)
@@ -53,9 +47,7 @@ def train():
                 x.append(encoder.get_features().ravel())
                 y.append(int(text in PHRASES))
     model = LogisticRegression(max_iter=1500, C=0.001).fit(x, y)
-    np.savez(
-        MODELS / "hey_skydive.npz", weights=model.coef_[0], bias=model.intercept_[0]
-    )
+    np.savez(CLASSIFIER, weights=model.coef_[0], bias=model.intercept_[0])
     for rate in (-2, 1, 3):
         hits = [0, 0]
         for text in PHRASES + NEGATIVE:
