@@ -44,13 +44,17 @@ internal static class Launcher
     [STAThread]
     static int Main(string[] args)
     {
-        foreach (string arg in args)
-            if (arg != "--background" && arg != "--paused" && arg != "--settings")
-                return 2;
         try
         {
+            var assembly = Assembly.GetExecutingAssembly();
+            using (var reader = new StreamReader(assembly.GetManifestResourceStream("flags")))
+            {
+                string[] allowed = reader.ReadToEnd().Split(' ');
+                foreach (string arg in args)
+                    if (Array.IndexOf(allowed, arg) < 0) return 2;
+            }
             string folder;
-            using (var payload = Assembly.GetExecutingAssembly().GetManifestResourceStream("runtime"))
+            using (var payload = assembly.GetManifestResourceStream("runtime"))
                 folder = Install(payload);
             Process.Start(new ProcessStartInfo(Path.Combine(folder, "HeySkydive.exe"),
                 string.Join(" ", args)) { WorkingDirectory = folder, UseShellExecute = false });

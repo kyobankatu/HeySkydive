@@ -45,7 +45,7 @@ jobs:
           $notes = @"
           Download **HeySkydive.exe** for Windows 11 x64. The executable is unsigned. Verify it with SHA256SUMS.txt if needed.
 
-          - Exit the previous tray app, double-click the executable and approve the administrator prompt. The runtime installs under Program Files. Optional sign-in launch uses Task Scheduler.
+          - Sign in as an administrator, exit the previous tray app, double-click the executable and approve the prompt with that same account. The runtime installs under Program Files. Optional sign-in launch uses Task Scheduler.
           - Say **Hey Skydive** in English. Listening works offline with English Windows speech recognition or the bundled English model.
           - Windows sets the initial language. Choose English or Japanese from the Language dropdown in Settings.
           - Launching the app starts local microphone listening. Start with ``--paused`` to configure it before listening.

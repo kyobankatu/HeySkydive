@@ -96,7 +96,7 @@ class App:
         if manual and getattr(sys, "frozen", False) and self.config.start_with_windows:
             try:
                 windows.startup(True)
-            except Exception:
+            except windows.StartupError:
                 messagebox.showwarning("HeySkydive", t("startup_error"))
         item = pystray.MenuItem
         self.tray = pystray.Icon(

@@ -5,7 +5,7 @@ from xml.etree import ElementTree
 import pywintypes
 import pytest
 
-from heyskydive import windows
+from heyskydive import __main__, windows
 
 
 def test_launcher_manifest():
@@ -18,6 +18,7 @@ def test_launcher_manifest():
 @pytest.fixture
 def scheduler(monkeypatch, tmp_path):
     service = Mock()
+    service.GetFolder.return_value.GetTask.return_value.Xml = "<Task/>"
     monkeypatch.setattr(windows, "Dispatch", lambda _: service)
     monkeypatch.setattr(windows.shell, "SHGetFolderPath", lambda *_: str(tmp_path))
     return service
@@ -36,7 +37,10 @@ def test_sign_in_runs_installed_copy_only(scheduler, tmp_path, monkeypatch):
     action = definition.Actions.Create.return_value
     assert Path(action.Path) == exe
     assert action.Arguments == "--background"
-    scheduler.GetFolder.return_value.RegisterTaskDefinition.assert_called_once()
+    register = scheduler.GetFolder.return_value.RegisterTaskDefinition
+    register.assert_called_once()
+    assert register.call_args.args[0] == "HeySkydive - " + windows.current_sid()
+    assert register.call_args.args[3] == windows.current_sid()
 
 
 def test_reject_scheduling_download(scheduler, tmp_path, monkeypatch):
@@ -57,3 +61,46 @@ def test_disable_ignores_only_missing_task(scheduler):
     delete.side_effect = pywintypes.com_error(-2147024891, "access denied", None, None)
     with pytest.raises(pywintypes.com_error):
         windows.scheduled_startup(False)
+
+
+@pytest.mark.parametrize("owner", ["S-1-5-21-100", "S-1-5-21-200"])
+def test_legacy_task_must_belong_to_this_account(scheduler, owner):
+    folder = scheduler.GetFolder.return_value
+    folder.GetTask.return_value.Xml = (
+        f'<Task xmlns="urn:test"><Principal><UserId>{owner}</UserId></Principal></Task>'
+    )
+    windows.remove_legacy_task(folder, "S-1-5-21-100")
+    assert folder.DeleteTask.called == (owner == "S-1-5-21-100")
+
+
+def test_alternate_admin_stops_before_app_initialization(monkeypatch):
+    monkeypatch.setattr(windows.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(windows.sys, "argv", ["HeySkydive.exe"])
+    monkeypatch.setattr(windows, "current_sid", lambda: "different")
+    monkeypatch.setattr(
+        windows.win32ts, "WTSQuerySessionInformation", lambda *_: "test"
+    )
+    monkeypatch.setattr(
+        windows.win32security, "LookupAccountName", lambda *_: (1, "", 1)
+    )
+    monkeypatch.setattr(
+        windows.win32security, "ConvertSidToStringSid", lambda _: "session"
+    )
+    warning = Mock()
+    monkeypatch.setattr(windows, "show_account_error", warning)
+    monkeypatch.setattr(
+        windows, "single_instance", lambda _: pytest.fail("unexpected launch")
+    )
+    assert __main__.main() == 1
+    warning.assert_called_once()
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_scheduler_error_has_specific_guidance(scheduler, monkeypatch, enabled):
+    monkeypatch.setattr(windows.sys, "frozen", True, raising=False)
+    scheduler.Connect.side_effect = pywintypes.com_error(
+        -2147024891, "denied", None, None
+    )
+    with pytest.raises(windows.StartupError) as exc:
+        windows.startup(enabled)
+    assert str(exc.value) == windows.t("startup_error")

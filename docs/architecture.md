@@ -16,6 +16,8 @@ This document covers development on `main`. The [v0.1.0 release](https://github.
 
 ## Windows launch
 
+Packaged startup compares the process SID with the interactive session owner before opening settings or the microphone. A different administrator account cannot configure sign-in on the user's behalf. Task names include the SID. Migration removes a username-based task only when its registered principal SID matches.
+
 The download and the installed executable both request administrator privileges. The .NET Framework launcher publishes the embedded PyInstaller directory under Program Files, keyed by the payload digest. It forwards only the supported startup flags. A new build leaves earlier directories untouched while they may still be in use.
 
 The optional interactive logon task targets the installed executable with `--background` and the highest run level for the current account. Manual launches migrate an enabled legacy Run entry. Disabling startup removes the task. Source runs retain the development Run entry and never register an elevated interpreter.
