@@ -18,7 +18,9 @@ def test_launcher_manifest():
 @pytest.fixture
 def scheduler(monkeypatch, tmp_path):
     service = Mock()
-    service.GetFolder.return_value.GetTask.return_value.Xml = "<Task/>"
+    service.GetFolder.return_value.GetTask.side_effect = pywintypes.com_error(
+        -2147024894, "missing", None, None
+    )
     monkeypatch.setattr(windows, "Dispatch", lambda _: service)
     monkeypatch.setattr(windows.shell, "SHGetFolderPath", lambda *_: str(tmp_path))
     return service
@@ -66,11 +68,28 @@ def test_disable_ignores_only_missing_task(scheduler):
 @pytest.mark.parametrize("owner", ["S-1-5-21-100", "S-1-5-21-200"])
 def test_legacy_task_must_belong_to_this_account(scheduler, owner):
     folder = scheduler.GetFolder.return_value
+    folder.GetTask.side_effect = None
     folder.GetTask.return_value.Xml = (
         f'<Task xmlns="urn:test"><Principal><UserId>{owner}</UserId></Principal></Task>'
     )
-    windows.remove_legacy_task(folder, "S-1-5-21-100")
-    assert folder.DeleteTask.called == (owner == "S-1-5-21-100")
+    legacy = windows.owned_legacy_task(folder, "S-1-5-21-100")
+    assert bool(legacy) == (owner == "S-1-5-21-100")
+
+
+@pytest.mark.parametrize("problem", ["denied", "malformed", "no_principal"])
+def test_unverified_legacy_task_blocks_changes(scheduler, monkeypatch, problem):
+    monkeypatch.setattr(windows.sys, "frozen", True, raising=False)
+    folder = scheduler.GetFolder.return_value
+    folder.GetTask.side_effect = (
+        pywintypes.com_error(-2147024891, "denied", None, None)
+        if problem == "denied"
+        else None
+    )
+    folder.GetTask.return_value.Xml = "<Task" if problem == "malformed" else "<Task/>"
+    with pytest.raises(windows.StartupError):
+        windows.startup(False)
+    folder.DeleteTask.assert_not_called()
+    folder.RegisterTaskDefinition.assert_not_called()
 
 
 def test_alternate_admin_stops_before_app_initialization(monkeypatch):

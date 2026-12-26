@@ -106,16 +106,20 @@ def logon_definition(service, account, executable):
     return task
 
 
+def task_missing(error):
+    code = error.excepinfo[5] if error.excepinfo else error.hresult
+    return code == FILE_NOT_FOUND
+
+
 def delete_task(folder, name):
     try:
         folder.DeleteTask(name, 0)
     except pywintypes.com_error as error:
-        code = error.excepinfo[5] if error.excepinfo else error.hresult
-        if code != FILE_NOT_FOUND:
+        if not task_missing(error):
             raise
 
 
-def remove_legacy_task(folder, sid):
+def owned_legacy_task(folder, sid):
     # Earlier builds used only the username. Never remove a namesake's task.
     name = "HeySkydive - " + win32api.GetUserName()
     try:
@@ -125,10 +129,15 @@ def remove_legacy_task(folder, sid):
         principal = ElementTree.fromstring(task.Xml).findtext(
             ".//{*}Principal/{*}UserId"
         )
-    except (pywintypes.com_error, ElementTree.ParseError):
-        return
-    if principal == sid:
-        delete_task(folder, name)
+    except pywintypes.com_error as error:
+        if task_missing(error):
+            return None
+        raise
+    except ElementTree.ParseError as error:
+        raise StartupError(t("startup_error")) from error
+    if not principal:
+        raise StartupError(t("startup_error"))
+    return name if principal == sid else None
 
 
 def scheduled_startup(enabled):
@@ -137,9 +146,11 @@ def scheduled_startup(enabled):
     service = Dispatch("Schedule.Service")
     service.Connect()
     folder = service.GetFolder("\\")
+    legacy = owned_legacy_task(folder, account)
     if not enabled:
+        if legacy:
+            delete_task(folder, legacy)
         delete_task(folder, name)
-        remove_legacy_task(folder, account)
         return
     # Never schedule a user-writable download or a Python interpreter at high integrity.
     program_files = shell.SHGetFolderPath(0, shellcon.CSIDL_PROGRAM_FILES, 0, 0)
@@ -151,7 +162,8 @@ def scheduled_startup(enabled):
     folder.RegisterTaskDefinition(
         name, task, TASK_CREATE_OR_UPDATE, account, None, TASK_LOGON_INTERACTIVE_TOKEN
     )
-    remove_legacy_task(folder, account)
+    if legacy:
+        delete_task(folder, legacy)
 
 
 def startup(enabled):
