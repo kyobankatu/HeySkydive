@@ -80,6 +80,15 @@ def test_invoke_without_pointer(monkeypatch, mic):
     action.Invoke.assert_called_once_with()
 
 
+def test_visible_mic_without_automation_access(mic):
+    target, automation, _, action, _ = mic
+    automation.ElementFromHandle.return_value.FindFirst.return_value = None
+    with pytest.raises(OSError) as caught:
+        voice.invoke_mic(target)
+    assert str(caught.value) == voice.t("mic_access")
+    action.Invoke.assert_not_called()
+
+
 def test_wrong_window_is_rejected_before_automation(monkeypatch, mic):
     target, automation, _, action, _ = mic
     monkeypatch.setattr(voice, "owner", lambda hwnd: hwnd)

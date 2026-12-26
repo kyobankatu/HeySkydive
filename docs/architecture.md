@@ -14,6 +14,12 @@ This document covers development on `main`. The [v0.1.0 release](https://github.
 
 **A voice activation can share the screen and microphone audio with Skydive and allow computer control.** Pausing the listener releases its microphone input. Disconnect an active session separately using the waveform in Skydive.
 
+## Windows launch
+
+The download and the installed executable both request administrator privileges. The .NET Framework launcher publishes the embedded PyInstaller directory under Program Files, keyed by the payload digest. It forwards only the supported startup flags. A new build leaves earlier directories untouched while they may still be in use.
+
+The optional interactive logon task targets the installed executable with `--background` and the highest run level for the current account. Manual launches migrate an enabled legacy Run entry. Disabling startup removes the task. Source runs retain the development Run entry and never register an elevated interpreter.
+
 ## Model preparation
 
 `.\build.ps1` runs `python tools/fetch_english.py` to verify the English model and download it if needed. The standard executable packages both recognition paths and the Vosk model. Windows supplies any installed SAPI recognizers. No Windows English language pack or runtime download is required.

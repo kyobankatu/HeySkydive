@@ -7,6 +7,9 @@ from pathlib import Path
 
 import win32api
 import win32event
+import pywintypes
+from win32com.client.dynamic import Dispatch
+from win32com.shell import shell, shellcon
 
 from .config import Config, keys
 from .i18n import set_language, t
@@ -43,17 +46,59 @@ def settings_requested():
     return _show is not None and win32event.WaitForSingleObject(_show, 0) == 0
 
 
+def logon_definition(service, account, executable):
+    task = service.NewTask(0)
+    task.Principal.UserId = account
+    task.Principal.LogonType = 3  # TASK_LOGON_INTERACTIVE_TOKEN
+    task.Principal.RunLevel = 1  # TASK_RUNLEVEL_HIGHEST
+    task.Settings.ExecutionTimeLimit = "PT0S"
+    task.Settings.DisallowStartIfOnBatteries = False
+    task.Settings.StopIfGoingOnBatteries = False
+    task.Settings.MultipleInstances = 2  # TASK_INSTANCES_IGNORE_NEW
+    task.Triggers.Create(9).UserId = account  # TASK_TRIGGER_LOGON
+    action = task.Actions.Create(0)  # TASK_ACTION_EXEC
+    action.Path = str(executable)
+    action.WorkingDirectory = str(executable.parent)
+    action.Arguments = "--background"
+    return task
+
+
+def scheduled_startup(enabled):
+    account = win32api.GetUserNameEx(2)
+    name = "HeySkydive - " + win32api.GetUserName()
+    service = Dispatch("Schedule.Service")
+    service.Connect()
+    folder = service.GetFolder("\\")
+    if not enabled:
+        try:
+            folder.DeleteTask(name, 0)
+        except pywintypes.com_error as error:
+            code = error.excepinfo[5] if error.excepinfo else error.hresult
+            if code != -2147024894:  # File not found
+                raise
+        return
+    # Never schedule a user-writable download or a Python interpreter at high integrity.
+    program_files = shell.SHGetFolderPath(0, shellcon.CSIDL_PROGRAM_FILES, 0, 0)
+    root = Path(program_files) / "HeySkydive"
+    executable = Path(sys.executable).resolve()
+    if not executable.is_relative_to(root) or executable.name != "HeySkydive.exe":
+        raise OSError(t("startup_error"))
+    task = logon_definition(service, account, executable)
+    folder.RegisterTaskDefinition(name, task, 6, account, None, 3)
+
+
 def startup(enabled):
+    packaged = getattr(sys, "frozen", False)
+    if packaged:
+        scheduled_startup(enabled)
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN) as key:
-        if enabled:
-            args = [sys.executable]
-            if not getattr(sys, "frozen", False):
-                args = [
-                    str(Path(sys.executable).with_name("pythonw.exe")),
-                    "-m",
-                    "heyskydive",
-                ]
-            args.append("--background")
+        if enabled and not packaged:
+            args = [
+                str(Path(sys.executable).with_name("pythonw.exe")),
+                "-m",
+                "heyskydive",
+                "--background",
+            ]
             winreg.SetValueEx(
                 key, "HeySkydive", 0, winreg.REG_SZ, subprocess.list2cmdline(args)
             )

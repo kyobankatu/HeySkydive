@@ -99,6 +99,14 @@ _MESSAGES = {
         "呼びかけに反応したら確認音を鳴らす",
     ),
     "startup": ("Start when I sign in to Windows", "Windows ログイン時に自動起動する"),
+    "startup_error": (
+        "Couldn’t enable sign-in launch. Open the downloaded app as administrator and save settings again.",
+        "自動起動を設定できません。ダウンロードしたアプリを管理者として起動し、設定を保存し直してください。",
+    ),
+    "mic_access": (
+        "The microphone is visible but inaccessible. Restart HeySkydive and approve the Windows administrator prompt.",
+        "マイクは表示されていますが操作できません。HeySkydive を起動し直し、Windows の管理者権限の確認を承認してください。",
+    ),
     "save": ("Save", "保存"),
     "cancel": ("Cancel", "キャンセル"),
     "mic_help": (

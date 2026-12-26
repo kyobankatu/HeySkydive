@@ -132,7 +132,9 @@ def invoke_mic(target):
         raise OSError(t("window_unavailable"))
     condition = automation.CreatePropertyCondition(uia.UIA_AutomationIdPropertyId, "Mic")
     button = host.FindFirst(uia.TreeScope_Descendants, condition)
-    if not button or (
+    if not button:
+        raise OSError(t("mic_access"))
+    if (
         button.CurrentProcessId != owner(hwnd)
         or button.CurrentControlType != uia.UIA_ButtonControlTypeId
         or button.CurrentIsOffscreen

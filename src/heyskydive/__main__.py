@@ -10,7 +10,7 @@ def main():
         return 2
     show = "--background" not in flags
     if windows.single_instance(show):
-        app = App("--paused" in flags)
+        app = App("--paused" in flags, manual=show)
         if show:
             app.root.after(100, app.settings)
         app.root.mainloop()
