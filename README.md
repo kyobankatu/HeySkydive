@@ -8,6 +8,10 @@ Say **Hey Skydive** to open Skydive's text input or start a voice session. HeySk
 
 ## Set up the development version
 
+Sign in to Windows with an administrator account. Approving the prompt with another account’s credentials stops startup before HeySkydive opens settings or the microphone. This protects each user’s sign-in preferences.
+
+Double-click **HeySkydive.exe** and approve the Windows administrator prompt. No compatibility settings are needed. The app needs elevated access to operate Skydive's microphone. Canceling the prompt stops launch. Verify the unsigned download before approval. Each new build installs its runtime under `%ProgramFiles%\HeySkydive`. Exit the old tray app before starting an update.
+
 1. On Windows 11 x64, allow desktop apps to use the microphone. The standard executable includes support for both Windows SAPI and Vosk, plus the Vosk English model (`vosk-model-small-en-us-0.15`). It prefers US English desktop SAPI, then another installed English desktop recognizer. If neither is available, it uses Vosk automatically. You can skip the Windows English language pack even if Speech installation failed with `0x800f081f`.
 2. Check that **Ctrl + Shift + Space** opens text input in Skydive. If you use another shortcut, start with `.\HeySkydive.exe --paused`, set the matching shortcut, save and resume.
 3. Run the unsigned [development build](#development). A normal launch opens settings and starts listening. When the tray microphone turns teal, say **Hey Skydive** in English and pause briefly.
@@ -33,9 +37,9 @@ Close settings to keep listening in the tray. Launch again to reopen settings or
 | Ignore repeats for | Ignore further detections for 1–120 seconds after a trigger. The default is 5 seconds. |
 | Shortcut | Combine Ctrl, Alt or Shift with a letter, Space or F1–F12. |
 | Play a sound when HeySkydive responds | Enable a Windows system sound for feedback. |
-| Start when I sign in to Windows | Off by default. Enabling it adds a background launch to the current user's Run key. |
+| Start when I sign in to Windows | Off by default. The packaged app registers a highest-privilege Task Scheduler task for your interactive sign-in. It runs the installed copy without another prompt. |
 
-To uninstall, disable sign-in launch, save, exit from the tray and delete the executable. You can also remove the settings folder.
+To uninstall, disable sign-in launch, save, exit from the tray and delete the downloaded executable. If no other account uses the app, remove the HeySkydive folder under Program Files as administrator. You can also remove the settings folder.
 
 ## Privacy
 
@@ -53,7 +57,7 @@ python -m pytest -q
 .\build.ps1
 ```
 
-**Executable** — `.\build.ps1` runs `python tools/fetch_english.py` to verify the model and download it if needed. Run `dist\HeySkydive.exe` after the build. The app never downloads a model at startup.
+**Executable** — `.\build.ps1` uses the Windows .NET Framework 4.x C# compiler and runs `python tools/fetch_english.py` to verify the model and download it if needed. Run `dist\HeySkydive.exe` after the build. The app never downloads a model at startup.
 
 **From source** — After installing dependencies, skip the build. If you have no English desktop SAPI recognizer, run `python tools/fetch_english.py` once before the first launch. Then run `python -m heyskydive --paused` and resume when ready.
 

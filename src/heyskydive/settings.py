@@ -8,6 +8,7 @@ from PIL import ImageTk
 
 from .config import Config
 from .i18n import LANGUAGES, t
+from .windows import StartupError
 
 NAVY = "#10223e"
 TEAL = "#006d64"
@@ -290,5 +291,7 @@ class Settings(tk.Frame):
             return
         try:
             self.app.save(cfg)
+        except StartupError:
+            messagebox.showerror(t("save_error"), t("startup_error"), parent=self.master)
         except Exception:
             messagebox.showerror(t("save_error"), t("save_help"), parent=self.master)

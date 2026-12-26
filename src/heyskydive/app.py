@@ -67,7 +67,7 @@ def worker(settings, stop, post):
 
 
 class App:
-    def __init__(self, paused=False):
+    def __init__(self, paused=False, *, manual=True):
         self.root = tk.Tk()
         self.root.withdraw()
         self.root.title("HeySkydive")
@@ -93,6 +93,11 @@ class App:
             self.config = Config()
             self.paused = True
             messagebox.showwarning(t("config_error"), t("config_recover"))
+        if manual and getattr(sys, "frozen", False) and self.config.start_with_windows:
+            try:
+                windows.startup(True)
+            except windows.StartupError:
+                messagebox.showwarning("HeySkydive", t("startup_error"))
         item = pystray.MenuItem
         self.tray = pystray.Icon(
             "HeySkydive",

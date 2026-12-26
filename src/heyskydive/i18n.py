@@ -99,6 +99,18 @@ _MESSAGES = {
         "呼びかけに反応したら確認音を鳴らす",
     ),
     "startup": ("Start when I sign in to Windows", "Windows ログイン時に自動起動する"),
+    "startup_error": (
+        "Couldn’t change sign-in launch. Check Task Scheduler and administrator permissions, then save again.",
+        "自動起動を変更できません。タスク スケジューラと管理者権限を確認し、保存し直してください。",
+    ),
+    "account_error": (
+        "HeySkydive needs the signed-in administrator’s approval. Sign in to Windows as an administrator and launch again.",
+        "ログイン中のユーザーと管理者アカウントを一致させてください。管理者として Windows にログインし、起動し直してください。",
+    ),
+    "mic_access": (
+        "Can’t access the visible microphone. Check Skydive’s compact bar, display scaling and app permissions.",
+        "表示中のマイクを操作できません。Skydive のバー表示、画面の拡大率、アプリの権限を確認してください。",
+    ),
     "save": ("Save", "保存"),
     "cancel": ("Cancel", "キャンセル"),
     "mic_help": (
